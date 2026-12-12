@@ -105,6 +105,8 @@ test("adapter failure is isolated and returned as a bounded outcome", async () =
 test("enabled adapters run sequentially and isolate individual failures", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  source.reusePermission = "approved";
   source.ingestionEnabled = true;
   try {
     const calls = [];
@@ -131,6 +133,7 @@ test("enabled adapters run sequentially and isolate individual failures", async 
     assert.deepEqual(outcomes.map((outcome) => outcome.status), ["failed", "succeeded"]);
   } finally {
     source.ingestionEnabled = previous;
+    source.reusePermission = previousPermission;
   }
 });
 
@@ -183,6 +186,8 @@ test("approved permission alone cannot bypass the explicit disabled flag", async
 test("rejects unsafe adapter timeout configuration", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  source.reusePermission = "approved";
   source.ingestionEnabled = true;
   try {
     await assert.rejects(
@@ -194,5 +199,6 @@ test("rejects unsafe adapter timeout configuration", async () => {
     );
   } finally {
     source.ingestionEnabled = previous;
+    source.reusePermission = previousPermission;
   }
 });

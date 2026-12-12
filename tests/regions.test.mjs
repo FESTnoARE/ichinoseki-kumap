@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeLocality, resolveRegionFromLocality } from "../src/lib/regions.ts";
+import {
+  COMMUNITY_DISTRICTS,
+  LOCALITY_PREFIX_OPTIONS,
+  normalizeLocality,
+  resolveRegionFromLocality,
+} from "../src/lib/regions.ts";
 
 test("normalizes prefecture and city prefixes", () => {
   assert.equal(normalizeLocality("岩手県一関市花泉町涌津"), "花泉町涌津");
@@ -10,12 +15,26 @@ test("normalizes full-width spaces and compatibility characters", () => {
   assert.equal(normalizeLocality(" 花泉町　涌津 "), "花泉町涌津");
 });
 
-test("resolves only explicit regional prefixes", () => {
+test("normalizes community suffixes for autocomplete values", () => {
+  assert.equal(normalizeLocality("山目地区"), "山目");
+  assert.equal(normalizeLocality("一関地域"), "一関");
+});
+
+test("resolves former-town and community district prefixes", () => {
   assert.equal(resolveRegionFromLocality("一関市大東町摺沢"), "daito");
   assert.equal(resolveRegionFromLocality("藤沢町黄海"), "fujisawa");
   assert.equal(resolveRegionFromLocality("東山町長坂"), "higashiyama");
+  assert.equal(resolveRegionFromLocality("山目地区"), "ichinoseki");
+  assert.equal(resolveRegionFromLocality("油島"), "hanaizumi");
+  assert.equal(resolveRegionFromLocality("狐禅寺"), "ichinoseki");
 });
 
-test("does not guess the region for an unprefixed locality", () => {
-  assert.equal(resolveRegionFromLocality("山目"), null);
+test("does not guess the region for an unknown locality", () => {
+  assert.equal(resolveRegionFromLocality("未登録の地名"), null);
+});
+
+test("contains the 34 community-center districts grouped by official region", () => {
+  assert.equal(COMMUNITY_DISTRICTS.length, 34);
+  assert.ok(LOCALITY_PREFIX_OPTIONS.includes("山目"));
+  assert.ok(LOCALITY_PREFIX_OPTIONS.includes("花泉町"));
 });

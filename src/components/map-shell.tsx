@@ -197,7 +197,8 @@ export default function MapShell() {
           </label>
           <label className="filter-control locality-control">
             <span>地区・町名</span>
-            <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目、花泉町…" aria-label="地区・町名で絞り込む" />\n            <datalist id="locality-prefix-options">{LOCALITY_PREFIX_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
+            <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目、油島、花泉町…" aria-label="地区・町名で絞り込む" />
+            <datalist id="locality-prefix-options">{LOCALITY_PREFIX_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
           </label>
           <label className="filter-control category-control">
             <span>情報の種類</span>

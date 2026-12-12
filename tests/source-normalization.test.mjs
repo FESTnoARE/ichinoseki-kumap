@@ -5,6 +5,7 @@ import { getAdapterRecordIdentity, normalizeAdapterResult } from "../src/lib/sou
 const validRecord = (overrides = {}) => ({
   externalId: "city-001",
   category: "sighting",
+  region: "hanaizumi",
   summary: "クマの目撃情報",
   locality: "花泉町涌津",
   observedAt: "2026-12-11T10:00:00+09:00",
@@ -43,7 +44,7 @@ test("rejects insecure or off-origin URLs and invalid coordinates", () => {
     warnings: [],
   });
   assert.equal(result.records.length, 0);
-  assert.equal(result.rejectedCount, 4);
+  assert.equal(result.rejectedCount, 5);
   assert.equal(result.completeness, "partial");
 });
 

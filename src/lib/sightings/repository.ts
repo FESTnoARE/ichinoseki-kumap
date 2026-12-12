@@ -60,6 +60,9 @@ export async function querySightings(filters: SightingQuery): Promise<{
   if (filters.category !== "all") params.set("category", `eq.${filters.category}`);
 
   const locality = filters.locality.replace(/[%,_*()\\]/g, "").slice(0, 80);
+  if (filters.locality && !locality) {
+    return { sightings: [], databaseConfigured: true };
+  }
   if (locality) params.set("locality", `ilike.*${locality}*`);
 
   const periodStart = getPeriodStart(filters.period);

@@ -23,7 +23,7 @@ test("permission gate prevents an unapproved adapter from being invoked", async 
         return adapterResult;
       },
     }, async () => undefined),
-    /Ingestion is disabled until reuse permission is confirmed/,
+    /Ingestion is blocked until reuse permission is approved/,
   );
   assert.equal(fetched, false);
 });
@@ -31,6 +31,8 @@ test("permission gate prevents an unapproved adapter from being invoked", async 
 test("enabled adapter receives bounded context and persists only its result", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  source.reusePermission = "approved";
   source.ingestionEnabled = true;
   try {
     let context;
@@ -51,6 +53,7 @@ test("enabled adapter receives bounded context and persists only its result", as
     assert.deepEqual(persisted, { sourceId: source.id, result: adapterResult });
   } finally {
     source.ingestionEnabled = previous;
+    source.reusePermission = previousPermission;
   }
 });
 
@@ -106,6 +109,52 @@ test("enabled adapters run sequentially and isolate individual failures", async 
     assert.deepEqual(outcomes.map((outcome) => outcome.status), ["failed", "succeeded"]);
   } finally {
     source.ingestionEnabled = previous;
+  }
+});
+
+
+test("enabled flag cannot bypass pending reuse permission", async () => {
+  assert.ok(source);
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  source.ingestionEnabled = true;
+  source.reusePermission = "pending";
+  let fetched = false;
+  try {
+    await assert.rejects(
+      runSourceAdapter({
+        sourceId: source.id,
+        async fetch() {
+          fetched = true;
+          return adapterResult;
+        },
+      }, async () => undefined),
+      /reuse permission is approved/,
+    );
+    assert.equal(fetched, false);
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
+  }
+});
+
+test("approved permission alone cannot bypass the explicit disabled flag", async () => {
+  assert.ok(source);
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  source.ingestionEnabled = false;
+  source.reusePermission = "approved";
+  try {
+    await assert.rejects(
+      runSourceAdapter({
+        sourceId: source.id,
+        async fetch() { return adapterResult; },
+      }, async () => undefined),
+      /Ingestion is disabled/,
+    );
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
   }
 });
 

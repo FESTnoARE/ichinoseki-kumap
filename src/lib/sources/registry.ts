@@ -91,13 +91,13 @@ export async function getLivePublicSourceStatuses(): Promise<SightingSource[]> {
 
     const rows = payload.filter((row): row is {
       id: string;
-      status: "healthy" | "stale" | "unavailable" | "not_connected";
+      status: "healthy" | "stale" | "unavailable" | "not_connected" | "freshness_unconfigured";
       last_success_at: string | null;
     } => {
       if (!row || typeof row !== "object") return false;
       const candidate = row as Record<string, unknown>;
       return typeof candidate.id === "string"
-        && ["healthy", "stale", "unavailable", "not_connected"].includes(String(candidate.status))
+        && ["healthy", "stale", "unavailable", "not_connected", "freshness_unconfigured"].includes(String(candidate.status))
         && (candidate.last_success_at === null
           || (typeof candidate.last_success_at === "string" && !Number.isNaN(Date.parse(candidate.last_success_at))));
     });
@@ -109,7 +109,9 @@ export async function getLivePublicSourceStatuses(): Promise<SightingSource[]> {
       if (!live) return source;
       const status: SightingSource["status"] = live.status === "healthy"
         ? "current"
-        : live.status === "stale"
+        : live.status === "freshness_unconfigured"
+          ? "freshness_unconfigured"
+          : live.status === "stale"
           ? "stale"
           : live.status === "unavailable"
             ? "unavailable"

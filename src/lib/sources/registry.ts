@@ -1,8 +1,16 @@
 import type { SightingSource } from "@/lib/sightings/types";
 
+export type SourceReuseApproval = {
+  approvedAt: string;
+  reviewer: string;
+  evidenceRef: string;
+  scope: readonly ("collection" | "storage" | "processing" | "publication" | "redistribution")[];
+};
+
 export type SourceDefinition = SightingSource & {
   canonicalUrl: string | null;
   reusePermission: "pending" | "restricted_personal_use_only" | "not_assessed" | "not_implemented" | "approved";
+  reuseApproval: SourceReuseApproval | null;
   ingestionEnabled: boolean;
 };
 
@@ -15,6 +23,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     lastFetchedAt: null,
     note: "自動取得の方法と二次利用条件を確認中です。公式ページへのリンクから確認できます。",
     reusePermission: "pending",
+    reuseApproval: null,
     ingestionEnabled: false,
   },
   {
@@ -25,6 +34,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     lastFetchedAt: null,
     note: "転載・自動取得の許諾を確認するまで、データの複製は行いません。",
     reusePermission: "restricted_personal_use_only",
+    reuseApproval: null,
     ingestionEnabled: false,
   },
   {
@@ -45,6 +55,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     lastFetchedAt: null,
     note: "各発行元の利用条件を確認し、リンク・要約を中心に取り扱います。",
     reusePermission: "not_assessed",
+    reuseApproval: null,
     ingestionEnabled: false,
   },
   {
@@ -55,6 +66,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     lastFetchedAt: null,
     note: "投稿受付・確認体制を整備後に提供予定です。",
     reusePermission: "not_implemented",
+    reuseApproval: null,
     ingestionEnabled: false,
   },
 ] as const;

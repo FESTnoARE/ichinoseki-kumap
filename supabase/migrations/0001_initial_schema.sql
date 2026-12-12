@@ -3,9 +3,18 @@ create extension if not exists postgis;
 
 create type public.sighting_verification as enum (
   'official',
+  'media',
   'unverified',
+  'corroborated',
   'corrected',
   'withdrawn'
+);
+
+create type public.sighting_category as enum (
+  'sighting',
+  'trace',
+  'damage',
+  'advisory'
 );
 
 create type public.location_precision as enum (
@@ -87,6 +96,7 @@ create table public.sightings (
   observed_at timestamptz,
   published_at timestamptz,
   fetched_at timestamptz not null default now(),
+  category public.sighting_category not null,
   summary text not null,
   raw_text text,
   location public.geography(point, 4326),

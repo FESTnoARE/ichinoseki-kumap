@@ -56,7 +56,10 @@ export function getRunnableSourceAdapters(): SourceAdapter[] {
 export function assertSourceAdapterMayRun(sourceId: string): void {
   const source = SOURCE_REGISTRY.find((item) => item.id === sourceId);
   if (!source) throw new Error(`Unknown data source: ${sourceId}`);
+  if (source.reusePermission !== "approved") {
+    throw new Error(`Ingestion is blocked until reuse permission is approved: ${sourceId}`);
+  }
   if (!source.ingestionEnabled) {
-    throw new Error(`Ingestion is disabled until reuse permission is confirmed: ${sourceId}`);
+    throw new Error(`Ingestion is disabled for this source: ${sourceId}`);
   }
 }

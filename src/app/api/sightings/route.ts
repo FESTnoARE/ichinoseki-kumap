@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { normalizeLocality, REGION_OPTIONS, resolveRegionFromLocality } from "@/lib/regions";
 import { SIGHTING_CATEGORIES } from "@/lib/sightings/types";
 import { getPublicSourceStatuses } from "@/lib/sources/registry";
+import { querySightings } from "@/lib/sightings/repository";
 
 export const dynamic = "force-dynamic";
 
@@ -26,22 +27,39 @@ export async function GET(request: NextRequest) {
   const inferredRegion = resolveRegionFromLocality(locality);
   const effectiveRegion = region === "all" ? inferredRegion ?? "all" : region;
 
-  // No live source adapters are enabled yet. Return an honest empty feed rather
-  // than fabricating sightings or implying that all sources have been checked.
-  return NextResponse.json({
-    filters: {
-      region,
-      effectiveRegion,
+  try {
+    const result = await querySightings({
+      region: effectiveRegion,
       locality,
-      period,
-      category,
-    },
-    sightings: [],
-    sources: getPublicSourceStatuses(),
-    coverage: {
-      complete: false,
-      message: "現在は情報源との自動連携が完了していません。掲載情報がないことは、クマが出没していない・安全であることを意味しません。公式情報源もあわせてご確認ください。",
-    },
-    message: "情報源の連携準備中です。",
-  });
+      period: period as "24h" | "7" | "30" | "90" | "all",
+      category: category as "all" | (typeof SIGHTING_CATEGORIES)[number],
+    });
+
+    return NextResponse.json({
+      filters: {
+        region,
+        effectiveRegion,
+        locality,
+        period,
+        category,
+      },
+      sightings: result.sightings,
+      sources: getPublicSourceStatuses(),
+      coverage: {
+        complete: false,
+        message: result.databaseConfigured
+          ? "データベース内の登録情報を表示しています。未連携の情報源もあるため、掲載情報がないことは安全を意味しません。"
+          : "データベース未接続です。情報源との自動連携も完了していません。掲載情報がないことは安全を意味しません。",
+      },
+      message: result.databaseConfigured ? "登録済みの出没情報です。" : "データベースの接続準備中です。",
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        error: "Sighting data is temporarily unavailable.",
+        message: "情報を読み込めませんでした。時間をおいて再度お試しください。",
+      },
+      { status: 503 },
+    );
+  }
 }

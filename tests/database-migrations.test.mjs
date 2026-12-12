@@ -90,6 +90,9 @@ test("source freshness is derived only from explicitly configured thresholds", (
   assert.match(sourceFreshness, /freshness_sla_minutes is null or freshness_sla_minutes between 1 and 43200/i);
   assert.match(sourceFreshness, /status = 'healthy'/i);
   assert.match(sourceFreshness, /then 'freshness_unconfigured'/i);
+  assert.match(sourceFreshness, /then 'freshness_unconfigured'::text/i);
+  assert.match(sourceFreshness, /then 'stale'::text/i);
+  assert.match(sourceFreshness, /else status::text/i);
   assert.match(sourceFreshness, /last_success_at < now\(\) - make_interval\(mins => freshness_sla_minutes\)/i);
   assert.match(sourceFreshness, /NULL means no agreed freshness threshold/i);
   assert.match(sourceFreshness, /select\s+id,[\s\S]*last_success_at[\s\S]*from public\.data_sources/i);

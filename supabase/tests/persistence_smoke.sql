@@ -150,7 +150,7 @@ $$;
 
 -- Exercise the public views as an actual anonymous API role, not only via grants.
 set local role anon;
-do $
+do $$
 declare
   v_visible_count integer;
   v_base_table_denied boolean := false;
@@ -169,7 +169,7 @@ begin
     raise exception 'anon unexpectedly read the private base sightings table';
   end if;
 end;
-$;
+$$;
 reset role;
 
 rollback;

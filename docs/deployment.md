@@ -12,18 +12,19 @@ Copy `.env.example` to `.env.local` for local development.
 | Variable | Purpose |
 | --- | --- |
 | `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only credential used by the API route to read approved sightings |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only credential used by API reads, live source health, and permission-gated ingestion writes |
 
 **Security requirements**
 - Never prefix the service-role key with `NEXT_PUBLIC_`.
 - Never commit a real key or include it in client-side code.
-- The API route performs read-only queries, applies validated filters, excludes withdrawn records, and caps each response at 100 rows.
+- The feed API applies validated filters, excludes withdrawn records, and caps each response at 100 rows. The same server-only key is also used for live source health and ingestion writes only after the source registry permission gate passes.
 - The current migration deliberately does not enable public table reads or define permissive RLS policies.
 - Before production, replace the broad service-role credential with a least-privilege read-only database role or a vetted server-side view/RPC, and add request rate limiting and monitoring.
 
 ## Database setup
 1. Create a Supabase project with PostGIS enabled.
-2. Apply `supabase/migrations/0001_initial_schema.sql`.
+2. Apply migrations in order: `0001_initial_schema.sql`, `0002_ingestion_audit.sql`, then `0003_persist_sightings.sql`.
+3. The third migration adds the atomic `persist_sighting(jsonb)` RPC. It constructs PostGIS geography server-side, serializes identity matching to avoid duplicate races, and is executable only by `service_role`.
 3. Configure the two environment variables above in the server environment.
 4. Insert only records from sources whose reuse terms have been approved.
 5. Confirm the API returns only approved, non-withdrawn records.

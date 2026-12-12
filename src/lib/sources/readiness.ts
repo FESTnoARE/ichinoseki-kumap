@@ -19,7 +19,7 @@ export type SourceReadiness = {
  * Internal operational report. It deliberately excludes approval evidence,
  * credentials, URLs, and adapter errors from the public source-status API.
  */
-export function getSourceReadinessReport(): SourceReadiness[] {
+export function getSourceReadinessReport(adapters: readonly { sourceId: string }[] = SOURCE_ADAPTERS): SourceReadiness[] {
   return SOURCE_REGISTRY.map((source) => {
     let reason: SourceReadinessReason;
     if (source.reusePermission !== "approved") {
@@ -28,7 +28,7 @@ export function getSourceReadinessReport(): SourceReadiness[] {
       reason = "approval_evidence_incomplete";
     } else if (!source.ingestionEnabled) {
       reason = "ingestion_disabled";
-    } else if (!SOURCE_ADAPTERS.some((adapter) => adapter.sourceId === source.id)) {
+    } else if (!adapters.some((adapter) => adapter.sourceId === source.id)) {
       reason = "adapter_not_registered";
     } else {
       reason = "ready";

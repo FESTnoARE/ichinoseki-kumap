@@ -645,7 +645,7 @@ export function getLocalityOptions(regionId?: RegionId): string[] {
 }
 
 export function searchAddressLocalities(query = "", regionId?: RegionId): AddressLocality[] {
-  const normalized = query.normalize("NFKC").replace(/[\s　]+/g, "").toLocaleLowerCase("ja-JP");
+  const normalized = normalizeLocality(query).toLocaleLowerCase("ja-JP");
   return ADDRESS_LOCALITIES.filter((item) => {
     if (regionId && item.regionId !== regionId) return false;
     if (!normalized) return true;

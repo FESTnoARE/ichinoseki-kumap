@@ -60,6 +60,8 @@ test("enabled adapter receives bounded context and persists only its result", as
 test("adapter failure is isolated and returned as a bounded outcome", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  source.reusePermission = "approved";
   source.ingestionEnabled = true;
   try {
     const outcome = await runSourceAdapter({
@@ -77,6 +79,7 @@ test("adapter failure is isolated and returned as a bounded outcome", async () =
     });
   } finally {
     source.ingestionEnabled = previous;
+    source.reusePermission = previousPermission;
   }
 });
 

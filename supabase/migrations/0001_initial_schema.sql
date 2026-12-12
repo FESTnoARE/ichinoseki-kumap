@@ -111,12 +111,14 @@ create table public.sightings (
   unique (source_id, content_hash),
   check (
     (location is null and location_precision in ('region','unknown'))
-    or location is not null
+    or (location is not null and location_precision in ('exact','block','area'))
   )
 );
 
 create index sightings_region_observed_idx
   on public.sightings (region, observed_at desc nulls last);
+create index sightings_region_category_observed_idx
+  on public.sightings (region, category, observed_at desc nulls last);
 create index sightings_location_idx
   on public.sightings using gist (location);
 create index sightings_source_fetched_idx

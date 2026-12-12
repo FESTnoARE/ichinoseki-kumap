@@ -27,8 +27,8 @@ create or replace function public.audit_sighting_change()
 returns trigger
 language plpgsql
 security definer
-set search_path = public
-as $$
+set search_path = public, extensions
+as $
 declare
   old_state jsonb;
   new_state jsonb;

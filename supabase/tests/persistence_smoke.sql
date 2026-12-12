@@ -60,6 +60,22 @@ begin
     raise exception 'public source status view exposes an unexpected column projection';
   end if;
 
+  -- A source becomes stale only after an explicitly configured freshness SLA.
+  update public.data_sources
+  set status = 'healthy',
+      freshness_sla_minutes = 60,
+      last_success_at = now() - interval '2 hours'
+  where id = 'ichinoseki-city';
+  if (select status from public.public_source_status where id = 'ichinoseki-city') <> 'stale' then
+    raise exception 'source should be stale after its configured freshness threshold';
+  end if;
+  update public.data_sources
+  set last_success_at = now()
+  where id = 'ichinoseki-city';
+  if (select status from public.public_source_status where id = 'ichinoseki-city') <> 'healthy' then
+    raise exception 'source should recover to healthy after a fresh successful retrieval';
+  end if;
+
   v_payload := jsonb_build_object(
     'source_id', 'ichinoseki-city',
     'external_id', 'ci-smoke-001',

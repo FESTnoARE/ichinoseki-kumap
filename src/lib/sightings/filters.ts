@@ -1,1 +1,39 @@
-import { REGION_OPTIONS, normalizeLocality, resolveRegionFromLocality, type RegionId } from "../regions.ts";\nimport { SIGHTING_CATEGORIES, type SightingCategory } from "./types.ts";\n\nexport const VALID_PERIODS = ["24h", "7", "30", "90", "all"] as const;\nexport type SightingPeriod = (typeof VALID_PERIODS)[number];\n\nexport type SightingFilters = {\n  region: "all" | RegionId;\n  effectiveRegion: "all" | RegionId;\n  locality: string;\n  period: SightingPeriod;\n  category: "all" | SightingCategory;\n};\n\nconst VALID_CATEGORIES = new Set(["all", ...SIGHTING_CATEGORIES]);\n\n/** Parse and validate public feed filters without depending on a Next.js request. */\nexport function parseSightingFilters(params: URLSearchParams): SightingFilters | null {\n  const region = params.get("region") ?? "all";\n  const localityInput = params.get("locality") ?? "";\n  const locality = normalizeLocality(localityInput);\n  const period = params.get("period") ?? "7";\n  const category = params.get("category") ?? "all";\n\n  const validRegion = REGION_OPTIONS.some((item) => item.id === region);\n  if (!validRegion || !VALID_PERIODS.includes(period as SightingPeriod) ||\n    !VALID_CATEGORIES.has(category) || localityInput.length > 100) {\n    return null;\n  }\n\n  const inferredRegion = resolveRegionFromLocality(localityInput);\n  return {\n    region: region as SightingFilters["region"],\n    effectiveRegion: region === "all" ? inferredRegion ?? "all" : region as SightingFilters["effectiveRegion"],\n    locality,\n    period: period as SightingPeriod,\n    category: category as "all" | SightingCategory,\n  };\n}\n
+import { REGION_OPTIONS, normalizeLocality, resolveRegionFromLocality, type RegionId } from "../regions.ts";
+import { SIGHTING_CATEGORIES, type SightingCategory } from "./types.ts";
+
+export const VALID_PERIODS = ["24h", "7", "30", "90", "all"] as const;
+export type SightingPeriod = (typeof VALID_PERIODS)[number];
+
+export type SightingFilters = {
+  region: "all" | RegionId;
+  effectiveRegion: "all" | RegionId;
+  locality: string;
+  period: SightingPeriod;
+  category: "all" | SightingCategory;
+};
+
+const VALID_CATEGORIES = new Set(["all", ...SIGHTING_CATEGORIES]);
+
+/** Parse and validate public feed filters without depending on a Next.js request. */
+export function parseSightingFilters(params: URLSearchParams): SightingFilters | null {
+  const region = params.get("region") ?? "all";
+  const localityInput = params.get("locality") ?? "";
+  const locality = normalizeLocality(localityInput);
+  const period = params.get("period") ?? "7";
+  const category = params.get("category") ?? "all";
+
+  const validRegion = REGION_OPTIONS.some((item) => item.id === region);
+  if (!validRegion || !VALID_PERIODS.includes(period as SightingPeriod) ||
+    !VALID_CATEGORIES.has(category) || localityInput.length > 100) {
+    return null;
+  }
+
+  const inferredRegion = resolveRegionFromLocality(localityInput);
+  return {
+    region: region as SightingFilters["region"],
+    effectiveRegion: region === "all" ? inferredRegion ?? "all" : region as SightingFilters["effectiveRegion"],
+    locality,
+    period: period as SightingPeriod,
+    category: category as "all" | SightingCategory,
+  };
+}

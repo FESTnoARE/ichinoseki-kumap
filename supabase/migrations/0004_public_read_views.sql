@@ -53,3 +53,5 @@ comment on view public.public_sightings is
   'Public feed projection. Includes only records from sources with documented reuse_permission=approved; withdrawn records are excluded.';
 comment on view public.public_source_status is
   'Minimal public source health projection; excludes canonical URLs, permission notes, and internal error details.';
+
+notify pgrst, 'reload schema';

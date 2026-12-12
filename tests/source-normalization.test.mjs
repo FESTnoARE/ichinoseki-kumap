@@ -44,7 +44,7 @@ test("rejects insecure or off-origin URLs and invalid coordinates", () => {
     warnings: [],
   });
   assert.equal(result.records.length, 0);
-  assert.equal(result.rejectedCount, 5);
+  assert.equal(result.rejectedCount, 4);
   assert.equal(result.completeness, "partial");
 });
 

@@ -147,4 +147,29 @@ begin
 end;
 $$;
 
+
+-- Exercise the public views as an actual anonymous API role, not only via grants.
+set local role anon;
+do $
+declare
+  v_visible_count integer;
+  v_base_table_denied boolean := false;
+begin
+  select count(*) into v_visible_count from public.public_sightings;
+  if v_visible_count <> 1 then
+    raise exception 'anon should see only the one approved, active smoke record; got %', v_visible_count;
+  end if;
+
+  begin
+    perform 1 from public.sightings limit 1;
+  exception when insufficient_privilege then
+    v_base_table_denied := true;
+  end;
+  if not v_base_table_denied then
+    raise exception 'anon unexpectedly read the private base sightings table';
+  end if;
+end;
+$;
+reset role;
+
 rollback;

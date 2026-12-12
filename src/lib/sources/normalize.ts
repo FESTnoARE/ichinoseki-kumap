@@ -1,6 +1,7 @@
 import type { AdapterRecord, AdapterResult } from "./adapter.ts";
 import { SOURCE_REGISTRY } from "./registry.ts";
 import { SIGHTING_CATEGORIES } from "../sightings/types.ts";
+import { REGIONS } from "../regions.ts";
 
 export type NormalizedAdapterResult = {
   fetchedAt: string;
@@ -32,6 +33,7 @@ function normalizeRecord(input: unknown, canonicalUrl: string | null): AdapterRe
   if (!input || typeof input !== "object") return null;
   const record = input as AdapterRecord;
   if (!SIGHTING_CATEGORIES.includes(record.category)) return null;
+  if (!REGIONS.some((region) => region.id === record.region)) return null;
   if (!["official", "media", "unverified", "corroborated"].includes(record.verification)) return null;
   const summary = typeof record.summary === "string" ? record.summary.trim() : "";
   const contentHash = typeof record.contentHash === "string" ? record.contentHash.trim() : "";

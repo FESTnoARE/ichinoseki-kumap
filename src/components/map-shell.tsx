@@ -262,7 +262,7 @@ export default function MapShell() {
               <div className="sighting-card-top"><span className={`category-tag category-${item.category}`}>{categoryLabels[item.category] ?? "その他"}</span><span className={`verification-tag verification-${item.verification}`}>{verificationLabels[item.verification] ?? "確認状態不明"}</span></div>
               <h3>{item.summary}</h3>
               <p className="sighting-locality">{item.locality ?? "場所の詳細は不明"}</p>
-              <div className="sighting-meta"><span>発生日：{formatDate(item.observedAt)}</span><span>出典：{item.sourceName}</span></div>
+              <div className="sighting-meta"><span>発生日：{formatDate(item.observedAt)}</span><span>掲載日：{formatDate(item.publishedAt)}</span><span>取得日：{formatDate(item.fetchedAt)}</span><span>出典：{item.sourceName}</span></div>
               {item.sourceUrl && <a className="record-source-link" href={item.sourceUrl} target="_blank" rel="noreferrer">元の情報を確認 ↗</a>}
             </article>
           ))}

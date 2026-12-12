@@ -116,7 +116,7 @@ export async function persistAdapterResult(
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
         status: completeness === "complete" ? "healthy" : "stale",
-        last_success_at: now,
+        ...(completeness === "complete" ? { last_success_at: now } : {}),
         last_attempt_at: now,
         last_error: warnings.length > 0 ? warnings.slice(0, 3).join("; ").slice(0, 500) : null,
         updated_at: now,

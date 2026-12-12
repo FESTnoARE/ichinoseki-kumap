@@ -1,1 +1,104 @@
-import type { AdapterRecord, AdapterResult } from "./adapter.ts";\nimport { SOURCE_REGISTRY } from "./registry.ts";\nimport { SIGHTING_CATEGORIES } from "../sightings/types.ts";\n\nexport type NormalizedAdapterResult = {\n  fetchedAt: string;\n  completeness: "complete" | "partial";\n  records: AdapterRecord[];\n  warnings: string[];\n  rejectedCount: number;\n};\n\nfunction isValidDate(value: string | null): boolean {\n  return value === null || (Number.isFinite(Date.parse(value)) && !Number.isNaN(Date.parse(value)));\n}\n\nfunction normalizeSourceUrl(value: string, canonicalUrl: string | null): string | null {\n  try {\n    const url = new URL(value);\n    if (url.protocol !== "https:" || url.username || url.password) return null;\n    if (canonicalUrl) {\n      const canonical = new URL(canonicalUrl);\n      if (url.origin !== canonical.origin) return null;\n    }\n    return url.toString();\n  } catch {\n    return null;\n  }\n}\n\nfunction normalizeRecord(record: AdapterRecord, canonicalUrl: string | null): AdapterRecord | null {\n  if (!SIGHTING_CATEGORIES.includes(record.category)) return null;\n  if (!["official", "media", "unverified", "corroborated"].includes(record.verification)) return null;\n  const summary = typeof record.summary === "string" ? record.summary.trim() : "";\n  const contentHash = typeof record.contentHash === "string" ? record.contentHash.trim() : "";\n  const sourceUrl = typeof record.sourceUrl === "string"\n    ? normalizeSourceUrl(record.sourceUrl, canonicalUrl)\n    : null;\n  if (!summary || summary.length > 300 || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(summary)) return null;\n  if (!contentHash || contentHash.length > 128 || !sourceUrl) return null;\n  if (record.externalId !== null && (typeof record.externalId !== "string" || !record.externalId.trim() || record.externalId.length > 200)) return null;\n  if (record.locality !== null && (typeof record.locality !== "string" || record.locality.trim().length > 100)) return null;\n  if (!isValidDate(record.observedAt) || !isValidDate(record.publishedAt)) return null;\n  if (record.location) {\n    const { latitude, longitude, precision } = record.location;\n    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||\n      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||\n      !["exact", "block", "area"].includes(precision)) return null;\n  }\n  return {\n    ...record,\n    externalId: record.externalId?.trim() ?? null,\n    summary,\n    locality: record.locality?.trim() || null,\n    sourceUrl,\n    contentHash,\n  };\n}\n\n/** Validate and normalize untrusted adapter output; invalid records never enter persistence. */\nexport function normalizeAdapterResult(sourceId: string, result: AdapterResult): NormalizedAdapterResult {\n  const source = SOURCE_REGISTRY.find((item) => item.id === sourceId);\n  if (!source) throw new Error(`Unknown data source: ${sourceId}`);\n  if (!source.ingestionEnabled) throw new Error(`Ingestion is disabled until reuse permission is confirmed: ${sourceId}`);\n  if (!Number.isFinite(Date.parse(result.fetchedAt))) throw new Error("Adapter returned an invalid fetchedAt timestamp.");\n\n  const warnings = result.warnings.filter((item) => typeof item === "string").slice(0, 50).map((item) => item.slice(0, 500));\n  const records: AdapterRecord[] = [];\n  const seen = new Set<string>();\n  let rejectedCount = 0;\n\n  for (const input of result.records) {\n    const record = normalizeRecord(input, source.canonicalUrl);\n    if (!record) {\n      rejectedCount += 1;\n      continue;\n    }\n    const identity = record.externalId\n      ? `external:${record.externalId}`\n      : `hash:${record.contentHash}`;\n    if (seen.has(identity)) {\n      rejectedCount += 1;\n      continue;\n    }\n    seen.add(identity);\n    records.push(record);\n  }\n\n  if (rejectedCount > 0) warnings.push(`${rejectedCount}件の不正または重複レコードを除外しました。`);\n  return {\n    fetchedAt: new Date(result.fetchedAt).toISOString(),\n    completeness: rejectedCount > 0 ? "partial" : result.completeness,\n    records,\n    warnings,\n    rejectedCount,\n  };\n}\n\n/** Stable source-scoped key used by persistence upserts and duplicate checks. */\nexport function getAdapterRecordIdentity(sourceId: string, record: AdapterRecord): string {\n  const identity = record.externalId ? `external:${record.externalId}` : `hash:${record.contentHash}`;\n  return `${sourceId}:${identity}`;\n}\n
+import type { AdapterRecord, AdapterResult } from "./adapter.ts";
+import { SOURCE_REGISTRY } from "./registry.ts";
+import { SIGHTING_CATEGORIES } from "../sightings/types.ts";
+
+export type NormalizedAdapterResult = {
+  fetchedAt: string;
+  completeness: "complete" | "partial";
+  records: AdapterRecord[];
+  warnings: string[];
+  rejectedCount: number;
+};
+
+function isValidDate(value: string | null): boolean {
+  return value === null || (Number.isFinite(Date.parse(value)) && !Number.isNaN(Date.parse(value)));
+}
+
+function normalizeSourceUrl(value: string, canonicalUrl: string | null): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    if (canonicalUrl) {
+      const canonical = new URL(canonicalUrl);
+      if (url.origin !== canonical.origin) return null;
+    }
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeRecord(input: unknown, canonicalUrl: string | null): AdapterRecord | null {
+  if (!input || typeof input !== "object") return null;
+  const record = input as AdapterRecord;
+  if (!SIGHTING_CATEGORIES.includes(record.category)) return null;
+  if (!["official", "media", "unverified", "corroborated"].includes(record.verification)) return null;
+  const summary = typeof record.summary === "string" ? record.summary.trim() : "";
+  const contentHash = typeof record.contentHash === "string" ? record.contentHash.trim() : "";
+  const sourceUrl = typeof record.sourceUrl === "string"
+    ? normalizeSourceUrl(record.sourceUrl, canonicalUrl)
+    : null;
+  if (!summary || summary.length > 300 || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(summary)) return null;
+  if (!contentHash || contentHash.length > 128 || !sourceUrl) return null;
+  if (record.externalId !== null && (typeof record.externalId !== "string" || !record.externalId.trim() || record.externalId.length > 200)) return null;
+  if (record.locality !== null && (typeof record.locality !== "string" || record.locality.trim().length > 100)) return null;
+  if (!isValidDate(record.observedAt) || !isValidDate(record.publishedAt)) return null;
+  if (record.location) {
+    const { latitude, longitude, precision } = record.location;
+    if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||
+      !["exact", "block", "area"].includes(precision)) return null;
+  }
+  return {
+    ...record,
+    externalId: record.externalId?.trim() ?? null,
+    summary,
+    locality: record.locality?.trim() || null,
+    sourceUrl,
+    contentHash,
+  };
+}
+
+/** Validate and normalize untrusted adapter output; invalid records never enter persistence. */
+export function normalizeAdapterResult(sourceId: string, result: AdapterResult): NormalizedAdapterResult {
+  const source = SOURCE_REGISTRY.find((item) => item.id === sourceId);
+  if (!source) throw new Error(`Unknown data source: ${sourceId}`);
+  if (!Number.isFinite(Date.parse(result.fetchedAt))) throw new Error("Adapter returned an invalid fetchedAt timestamp.");
+
+  const warnings = result.warnings.filter((item) => typeof item === "string").slice(0, 50).map((item) => item.slice(0, 500));
+  const records: AdapterRecord[] = [];
+  const seen = new Set<string>();
+  let rejectedCount = 0;
+
+  for (const input of result.records as unknown[]) {
+    const record = normalizeRecord(input, source.canonicalUrl);
+    if (!record) {
+      rejectedCount += 1;
+      continue;
+    }
+    const identity = record.externalId
+      ? `external:${record.externalId}`
+      : `hash:${record.contentHash}`;
+    if (seen.has(identity)) {
+      rejectedCount += 1;
+      continue;
+    }
+    seen.add(identity);
+    records.push(record);
+  }
+
+  if (rejectedCount > 0) warnings.push(`${rejectedCount}件の不正または重複レコードを除外しました。`);
+  return {
+    fetchedAt: new Date(result.fetchedAt).toISOString(),
+    completeness: rejectedCount > 0 ? "partial" : result.completeness,
+    records,
+    warnings,
+    rejectedCount,
+  };
+}
+
+/** Stable source-scoped key used by persistence upserts and duplicate checks. */
+export function getAdapterRecordIdentity(sourceId: string, record: AdapterRecord): string {
+  const identity = record.externalId ? `external:${record.externalId}` : `hash:${record.contentHash}`;
+  return `${sourceId}:${identity}`;
+}

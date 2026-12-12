@@ -75,3 +75,19 @@ test("rejects unknown sources and invalid fetch timestamps", () => {
   assert.throws(() => normalizeAdapterResult("unknown-source", { fetchedAt: "2026-12-12", completeness: "complete", records: [], warnings: [] }), /Unknown data source/);
   assert.throws(() => normalizeAdapterResult("ichinoseki-city", { fetchedAt: "not-a-date", completeness: "complete", records: [], warnings: [] }), /invalid fetchedAt/);
 });
+
+test("rejects missing or non-object location values from untrusted adapters", () => {
+  const result = normalizeAdapterResult("ichinoseki-city", {
+    fetchedAt: "2026-12-12T00:00:00Z",
+    completeness: "complete",
+    records: [
+      validRecord({ location: undefined }),
+      validRecord({ location: "花泉町" }),
+      validRecord({ location: 123 }),
+    ],
+    warnings: [],
+  });
+  assert.equal(result.records.length, 0);
+  assert.equal(result.rejectedCount, 3);
+  assert.equal(result.completeness, "partial");
+});

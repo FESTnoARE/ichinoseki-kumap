@@ -60,6 +60,16 @@ begin
     raise exception 'public source status view exposes an unexpected column projection';
   end if;
 
+  -- Without an SLA, do not label a successful source as current.
+  update public.data_sources
+  set status = 'healthy',
+      freshness_sla_minutes = null,
+      last_success_at = now()
+  where id = 'ichinoseki-city';
+  if (select status from public.public_source_status where id = 'ichinoseki-city') <> 'freshness_unconfigured' then
+    raise exception 'source without a configured freshness threshold must be reported as freshness_unconfigured';
+  end if;
+
   -- A source becomes stale only after an explicitly configured freshness SLA.
   update public.data_sources
   set status = 'healthy',

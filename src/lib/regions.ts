@@ -95,7 +95,7 @@ export const LOCALITY_PREFIX_OPTIONS = Array.from(new Set([
 export function normalizeLocality(value: string): string {
   return value
     .normalize("NFKC")
-    .replace(/[\\s　]+/g, "")
+    .replace(/[\s　]+/g, "")
     .replace(/^岩手県/, "")
     .replace(/^一関市/, "")
     .replace(/(?:地区|地域)$/, "")

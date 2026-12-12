@@ -31,7 +31,7 @@ test("the discontinued Ichinoseki email service is not registered", () => {
 test("no source adapter can run before a source is explicitly enabled", () => {
   assert.equal(SOURCE_ADAPTERS.length, 0);
   assert.deepEqual(getRunnableSourceAdapters(), []);
-  assert.throws(() => assertSourceAdapterMayRun("ichinoseki-e-map"), /Ingestion is blocked until reuse permission is approved/);
+  assert.throws(() => assertSourceAdapterMayRun("ichinoseki-e-map"), /documented reuse approval is complete/);
   assert.throws(() => assertSourceAdapterMayRun("unknown-source"), /Unknown data source/);
 });
 

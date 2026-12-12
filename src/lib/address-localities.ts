@@ -634,12 +634,12 @@ export const LOCALITY_SEARCH_OPTIONS = Array.from(new Set([
 ]));
 
 export function searchAddressLocalities(query = "", regionId?: RegionId): AddressLocality[] {
-  const normalized = query.normalize("NFKC").replace(/[\\s　]+/g, "").toLocaleLowerCase("ja-JP");
+  const normalized = query.normalize("NFKC").replace(/[\s　]+/g, "").toLocaleLowerCase("ja-JP");
   return ADDRESS_LOCALITIES.filter((item) => {
     if (regionId && item.regionId !== regionId) return false;
     if (!normalized) return true;
-    const name = item.name.normalize("NFKC").replace(/[\\s　]+/g, "").toLocaleLowerCase("ja-JP");
-    const reading = item.reading.normalize("NFKC").replace(/[\\s　]+/g, "").toLocaleLowerCase("ja-JP");
+    const name = item.name.normalize("NFKC").replace(/[\s　]+/g, "").toLocaleLowerCase("ja-JP");
+    const reading = item.reading.normalize("NFKC").replace(/[\s　]+/g, "").toLocaleLowerCase("ja-JP");
     return name.includes(normalized) || reading.includes(normalized);
   });
 }

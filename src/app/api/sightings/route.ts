@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parseSightingFilters } from "@/lib/sightings/filters";
-import { getPublicSourceStatuses } from "@/lib/sources/registry";
+import { getLivePublicSourceStatuses } from "@/lib/sources/registry";
 import { querySightings } from "@/lib/sightings/repository";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +12,15 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await querySightings({ ...filters, region: filters.effectiveRegion });
+    const [result, sources] = await Promise.all([
+      querySightings({ ...filters, region: filters.effectiveRegion }),
+      getLivePublicSourceStatuses(),
+    ]);
 
     return NextResponse.json({
       filters,
       sightings: result.sightings,
-      sources: getPublicSourceStatuses(),
+      sources,
       coverage: {
         complete: false,
         message: result.databaseConfigured

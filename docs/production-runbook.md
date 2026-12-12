@@ -26,6 +26,41 @@ Do not announce the feed as live until all of the following are true:
 
 Do not run the smoke test against production. It is designed for disposable/non-production verification.
 
+## 1.1 Repeatable staging migration commands
+
+Run these from the repository root with the Supabase CLI authenticated as the staging project operator. Replace the placeholder with the staging project's project reference; never use the production reference during this exercise.
+
+```sh
+supabase login
+supabase link --project-ref <STAGING_PROJECT_REF>
+supabase migration list
+supabase db push --dry-run
+supabase db push
+```
+
+Review the dry-run output before applying. Confirm the linked project reference in the CLI output and dashboard before the real push. Then run the staging-only SQL smoke test from section 1 using a privileged database connection. Do not store the database password in shell history or commit it.
+
+## 3.1 Verify the public API using the anon key
+
+After staging migrations and fixture setup, verify the two public projections using only the anon key. The service-role key is not needed for these requests.
+
+```sh
+export STAGING_SUPABASE_URL="https://<STAGING_PROJECT_REF>.supabase.co"
+export STAGING_SUPABASE_ANON_KEY="<STAGING_ANON_KEY>"
+
+curl --fail-with-body --silent --show-error \
+  "$STAGING_SUPABASE_URL/rest/v1/public_sightings?select=id,region,category,verification,source_name&limit=5" \
+  -H "apikey: $STAGING_SUPABASE_ANON_KEY" \
+  -H "Authorization: Bearer $STAGING_SUPABASE_ANON_KEY"
+
+curl --fail-with-body --silent --show-error \
+  "$STAGING_SUPABASE_URL/rest/v1/public_source_status?select=id,status,last_success_at&limit=20" \
+  -H "apikey: $STAGING_SUPABASE_ANON_KEY" \
+  -H "Authorization: Bearer $STAGING_SUPABASE_ANON_KEY"
+```
+
+Use non-sensitive staging fixtures to verify that an unapproved source and withdrawn records do not appear in the first response. The second response must contain only source ID, status, and last successful retrieval time. A successful HTTP response alone is not proof that the row-level publication rules are correct; compare the results with the staging fixtures.
+
 ## 2. Configure application secrets
 
 Set these as server-side deployment secrets:

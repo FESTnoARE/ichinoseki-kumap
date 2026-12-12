@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { REGION_OPTIONS } from "@/lib/regions";
-import { LOCALITY_SEARCH_OPTIONS } from "@/lib/address-localities";
+import { REGION_OPTIONS, type RegionId } from "@/lib/regions";
+import { getLocalityOptions } from "@/lib/address-localities";
 import type { FeedResponse } from "@/lib/sightings/types";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -116,6 +116,10 @@ export default function MapShell() {
     () => REGION_OPTIONS.find((item) => item.id === region) ?? REGION_OPTIONS[0],
     [region],
   );
+  const localityOptions = useMemo(
+    () => getLocalityOptions(region === "all" ? undefined : region as RegionId),
+    [region],
+  );
   const request = useMemo(() => {
     const params = new URLSearchParams({ region, period, category });
     if (locality.trim()) params.set("locality", locality.trim());
@@ -199,7 +203,7 @@ export default function MapShell() {
           <label className="filter-control locality-control">
             <span>地区・町字</span>
             <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目町、字相去、花泉町涌津…" aria-label="地区・町字で絞り込む" />
-            <datalist id="locality-prefix-options">{LOCALITY_SEARCH_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
+            <datalist id="locality-prefix-options">{localityOptions.map((item) => <option key={item} value={item} />)}</datalist>
             <small className="locality-source-note">148件の町字名・読み仮名（暫定）。出典：<a href="https://www.digital.go.jp/policies/base_registry_address" target="_blank" rel="noreferrer">デジタル庁ABR</a>をもとに、<a href="https://qchizu.jp/data/addresses/pages/岩手県/一関市/" target="_blank" rel="noreferrer">全国Q地図</a>掲載一覧から検索用に整理。</small>
           </label>
           <label className="filter-control category-control">

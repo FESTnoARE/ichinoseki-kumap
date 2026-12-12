@@ -114,10 +114,10 @@ export async function persistAdapterResult(
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        status: "healthy",
+        status: completeness === "complete" ? "healthy" : "stale",
         last_success_at: now,
         last_attempt_at: now,
-        last_error: null,
+        last_error: warnings.length > 0 ? warnings.slice(0, 3).join("; ").slice(0, 500) : null,
         updated_at: now,
       }),
     });

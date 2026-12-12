@@ -1,0 +1,90 @@
+# Production rollout runbook
+
+This runbook prepares a controlled first deployment. It does not authorize source ingestion, public data reuse, or production database changes by itself.
+
+## Current release gate
+
+Do not announce the feed as live until all of the following are true:
+
+- [ ] Both CI jobs pass, including the disposable Supabase/PostGIS integration test.
+- [ ] A separate staging Supabase project has received migrations in order and passed the smoke test.
+- [ ] The production data owner has approved the schema migration and a recoverable backup exists.
+- [ ] Written reuse permission is recorded for every source to be ingested. A source remains disabled otherwise.
+- [ ] Public feed behavior is verified with approved, pending, and withdrawn test records.
+- [ ] Rate limiting, error monitoring, backup retention, and an incident contact are configured.
+- [ ] A production rollback/recovery operator is identified.
+
+## 1. Prepare Supabase
+
+1. Create separate staging and production projects. Enable PostGIS in both.
+2. Enable database backups and confirm the retention window and restore procedure.
+3. Restrict database network access and Supabase organization access to necessary operators.
+4. Apply migrations \`0001_initial_schema.sql\` through \`0004_public_read_views.sql\` to staging in order, using the Supabase CLI migration history workflow once linked. Never apply migrations out of order.
+5. Run the SQL smoke test against staging using a privileged database connection:
+   \`psql "$STAGING_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/persistence_smoke.sql\`
+6. Confirm the test rolls back its fixture data and leaves no test sightings behind.
+
+Do not run the smoke test against production. It is designed for disposable/non-production verification.
+
+## 2. Configure application secrets
+
+Set these as server-side deployment secrets:
+
+- \`SUPABASE_URL\`: project API URL.
+- \`SUPABASE_ANON_KEY\`: public/anon key used by server-side read requests to the two sanitized views.
+- \`SUPABASE_SERVICE_ROLE_KEY\`: service-role secret used by server-side ingestion persistence only.
+
+Never set the service-role secret as a \`NEXT_PUBLIC_*\` variable, commit it, print it in logs, or provide it to browser code. Do not use a database password as an application API key. Rotate any credential that may have been exposed.
+
+Deploy first with all source adapters disabled. With no approved source, the public feed is expected to be empty; this is safer than publishing unverified or unauthorized records.
+
+## 3. Verify the public access boundary
+
+Use a staging project and non-sensitive fixture data.
+
+- Anonymous requests can select from \`public.public_sightings\` and \`public.public_source_status\`.
+- Anonymous and authenticated roles cannot select from base tables such as \`sightings\`, \`data_sources\`, \`ingestion_runs\`, or \`sighting_audit_events\`.
+- The public sighting projection contains only the documented UI fields.
+- A source whose \`reuse_permission\` is not \`approved\` contributes no public sightings.
+- Records with \`withdrawn_at\` set or \`verification = 'withdrawn'\` are absent from the public view.
+- The source status projection contains no canonical URLs, permission notes, or internal error details.
+- The service-role key is absent from browser bundles and public runtime configuration.
+
+Do not weaken the view predicates or grant direct table access to fix a public API query. Change the projection deliberately and add a regression test instead.
+
+## 4. Enable a source
+
+For each source independently:
+
+1. Record written permission, permitted fields, allowed purpose, attribution, retention, update frequency, and redistribution restrictions in the source assessment documentation.
+2. Implement and test an adapter that respects the source's documented access method and rate limits. Do not scrape a source whose terms or permission do not allow it.
+3. Keep the adapter disabled until the permission gate and review are complete.
+4. Run a small staging ingestion and inspect \`ingestion_runs\`, \`sighting_audit_events\`, and source health.
+5. Verify location precision, dates, duplicates, correction/withdrawal behavior, and public projection output.
+6. Enable production ingestion only after separate approval and verify the first run manually.
+
+An empty feed, delayed source, or failed ingestion must never be described as evidence that an area is safe.
+
+## 5. Operate and monitor
+
+Monitor at minimum:
+
+- ingestion run status, completeness, rejected records, and last successful retrieval;
+- API error rates and response latency;
+- database availability, connection pressure, and backup status;
+- unexpected changes to source permission or adapter enablement.
+
+Keep raw source payloads and personal information out of logs. Limit retention of operational warnings and avoid exposing internal error text through public views. Add request rate limiting at the application or edge layer before inviting broad public traffic.
+
+## 6. Rollback and incident response
+
+- For an ingestion problem, disable the affected adapter first. Do not delete source records or rewrite audit history as an initial response.
+- For a bad public release, roll back the application deployment to the previous known-good build.
+- For a schema problem, stop ingestion and assess a forward-fix or restore with the database operator. Do not assume a migration can be safely reversed.
+- If a credential is exposed, revoke/rotate it immediately, update deployment secrets, and review access logs.
+- If a source requests correction or withdrawal, preserve the audit trail and use the controlled withdrawal/correction path. Verify the public view no longer exposes withdrawn material.
+- Record the incident timeline, affected source/records, user impact, and remediation.
+
+## 7. Go-live decision
+
+The product owner and deployment operator should explicitly approve the first public release after staging verification. Until then, this repository is a deployable foundation, not a live bear-alert service. It does not replace official emergency guidance or guarantee complete/real-time sightings.

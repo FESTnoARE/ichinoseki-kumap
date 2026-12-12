@@ -38,7 +38,7 @@ function normalizeRecord(input: unknown, canonicalUrl: string | null): AdapterRe
   const sourceUrl = typeof record.sourceUrl === "string"
     ? normalizeSourceUrl(record.sourceUrl, canonicalUrl)
     : null;
-  if (!summary || summary.length > 300 || /[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]/.test(summary)) return null;
+  if (!summary || summary.length > 300 || /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(summary)) return null;
   if (!contentHash || contentHash.length > 128 || !sourceUrl) return null;
   if (record.externalId !== null && (typeof record.externalId !== "string" || !record.externalId.trim() || record.externalId.length > 200)) return null;
   if (record.locality !== null && (typeof record.locality !== "string" || record.locality.trim().length > 100)) return null;

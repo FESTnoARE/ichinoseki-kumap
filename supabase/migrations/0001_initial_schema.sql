@@ -36,14 +36,53 @@ create table public.data_sources (
   updated_at timestamptz not null default now()
 );
 
+create table public.regions (
+  id text primary key check (id in (
+    'ichinoseki','hanaizumi','daito','senmaya',
+    'higashiyama','murone','kawasaki','fujisawa'
+  )),
+  name text not null,
+  sort_order smallint not null unique,
+  center_lat double precision not null,
+  center_lon double precision not null,
+  default_zoom smallint not null
+);
+
+insert into public.regions (id, name, sort_order, center_lat, center_lon, default_zoom)
+values
+  ('ichinoseki', '一関', 1, 38.934, 141.126, 12),
+  ('hanaizumi', '花泉', 2, 38.832, 141.176, 12),
+  ('daito', '大東', 3, 39.027, 141.327, 12),
+  ('senmaya', '千厩', 4, 38.927, 141.338, 12),
+  ('higashiyama', '東山', 5, 38.993, 141.249, 12),
+  ('murone', '室根', 6, 38.923, 141.454, 12),
+  ('kawasaki', '川崎', 7, 38.899, 141.281, 12),
+  ('fujisawa', '藤沢', 8, 38.858, 141.352, 12)
+on conflict (id) do nothing;
+
+create table public.region_aliases (
+  alias text primary key,
+  region_id text not null references public.regions(id) on delete cascade,
+  match_mode text not null default 'prefix' check (match_mode in ('exact','prefix'))
+);
+
+insert into public.region_aliases (alias, region_id, match_mode)
+values
+  ('一関地域', 'ichinoseki', 'prefix'), ('一関', 'ichinoseki', 'prefix'),
+  ('花泉町', 'hanaizumi', 'prefix'), ('花泉', 'hanaizumi', 'prefix'),
+  ('大東町', 'daito', 'prefix'), ('大東', 'daito', 'prefix'),
+  ('千厩町', 'senmaya', 'prefix'), ('千厩', 'senmaya', 'prefix'),
+  ('東山町', 'higashiyama', 'prefix'), ('東山', 'higashiyama', 'prefix'),
+  ('室根町', 'murone', 'prefix'), ('室根', 'murone', 'prefix'),
+  ('川崎町', 'kawasaki', 'prefix'), ('川崎', 'kawasaki', 'prefix'),
+  ('藤沢町', 'fujisawa', 'prefix'), ('藤沢', 'fujisawa', 'prefix')
+on conflict (alias) do nothing;
+
 create table public.sightings (
   id uuid primary key default gen_random_uuid(),
   source_id text not null references public.data_sources(id),
   external_id text,
-  region text not null check (region in (
-    'ichinoseki','hanaizumi','daito','senmaya',
-    'higashiyama','murone','kawasaki','fujisawa'
-  )),
+  region text not null references public.regions(id),
   locality text,
   observed_at timestamptz,
   published_at timestamptz,
@@ -86,7 +125,7 @@ create table public.ingestion_runs (
 
 insert into public.data_sources (id, name, canonical_url, reuse_permission)
 values
-  ('ichinoseki-city-mail', '一関市 いちのせきメール', 'https://www.city.ichinoseki.iwate.jp/syobo/119/syutsuzyou.html', 'pending'),
+  ('ichinoseki-city', '一関市 公式情報', 'https://www.city.ichinoseki.iwate.jp/archive/contents-119728', 'pending'),
   ('ichinoseki-e-map', '一関市 いちのせきeマップ', 'https://ichinoseki.geogeo.jp/', 'restricted_personal_use_only'),
   ('iwate-bears', '岩手県 Bears', 'https://www.pref.iwate.jp/kurashikankyou/shizen/yasei/1049881/1096154.html', 'pending')
 on conflict (id) do nothing;

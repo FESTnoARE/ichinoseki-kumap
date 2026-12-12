@@ -1,52 +1,86 @@
 # Architecture
+更新日: 2026-12-12
 
 ## Goals
-- Deliver a responsive installable PWA for Ichinoseki City.
-- Ingest only data that is publicly accessible or explicitly authorized.
-- Preserve provenance, observation time, retrieval time, and geolocation confidence.
-- Never imply that missing or stale data means there are no bears.
+- 一関市民向けのレスポンシブPWA。
+- 地域別一覧をデフォルト、地図を補助画面とする。
+- 公開かつ再利用可能、または明示的に許諾された情報のみ取得。
+- 出典、発生/掲載/取得日時、位置精度を保持。
+- 欠落・遅延・取得不可を「出没なし」と誤認させない。
+- プッシュ通知は実装しない。
 
 ## Components
-1. Source adapters normalize each permitted source into a sighting candidate.
-2. Ingestion job validates, deduplicates, geocodes only when confidence is adequate, and stores source snapshots.
-3. PostgreSQL/PostGIS stores sightings, source records, and ingestion health.
-4. Next.js API exposes filtered sightings and source freshness.
-5. PWA UI renders map/list, regional filters, detail panels, and freshness warnings.
+1. Source adapters: 許諾済み情報源から取得し、出典情報を保持。
+2. Ingestion pipeline: 検証、正規化、重複候補検出、取得状態記録。
+3. Moderation pipeline: 市民投稿を公式情報の取込と分離して審査。
+4. PostgreSQL/PostGIS: 事象、出典観測、情報源状態、監査履歴を保存。
+5. Next.js API: 地域フィード、地図、地域マスター、情報源状態を提供。
+6. PWA UI: 一覧優先、地図、詳細、出典と鮮度を表示。
 
-## Domain model
-- source: official publisher/system identifier and canonical URL.
-- external_id: source-side stable identifier when available.
-- observed_at: time the sighting occurred (nullable).
-- published_at: publisher announcement time (nullable).
-- fetched_at: time our system retrieved the record.
-- region: one of Ichinoseki, Hanaizumi, Daito, Senmaya, Higashiyama, Murone, Kawasaki, Fujisawa.
-- location_precision: exact, block, area, region, unknown.
-- latitude/longitude: nullable; only set when supported by source data or approved geocoding.
-- verification: official, unverified, corrected, withdrawn.
-- raw_text: original public notice for audit and parser improvement.
+## Conceptual domain model
+- event: 正規化された目撃/痕跡/被害/注意情報。複数のsource_observationを持てる。
+- source_observation: ある情報源に掲載された事象の記録。
+- source: 発行元、正規URL、取得方式、許諾状態、想定更新間隔。
+- ingestion_run: 取得試行、結果、件数、時刻、エラー概要。
+- locality: 8地域と地区/町名の階層、必要なら許諾済み境界形状。
+- moderation_case: 市民投稿の審査状態。
+- audit_event: 訂正、撤回、統合、分割、審査履歴。
 
-## Safety and correctness
-- No fabricated sightings or inferred exact coordinates.
-- If a notice says only a broad locality, display an area/region marker, not a street-level pin.
-- Every record links to its source and shows when it was published and fetched.
-- Source failures are visible as stale/unavailable status; never translate failures into zero sightings.
-- Duplicate detection uses source ID first, then normalized text + event date + locality.
-- Corrections and withdrawals are retained in the audit trail.
+event fields:
+- id, category, summary, locality_id, locality_label_original.
+- observed_at nullable, published_at nullable, fetched_at, updated_at.
+- verification: official / media / unverified / corroborated / corrected / withdrawn.
+- location_precision: exact / block / area / region / unknown.
+- latitude/longitude nullable。根拠と公開安全性がある場合のみ設定。
+- status: active / corrected / withdrawn / merged.
 
-## Regional filtering
-The eight former municipalities/regions are first-class filters. More granular neighborhood filtering is enabled only when the source provides enough locality detail. A future boundary layer may use official administrative GeoJSON.
+source_observation fields:
+- source_id, external_id, canonical_url, source_title, source_excerpt.
+- source_published_at, source_updated_at, retrieved_at.
+- raw_payload/raw_textは利用条件・保持条件が許す場合のみ。
+- source_verification_class, parser_version.
 
-## Initial stack
-- Next.js App Router + TypeScript
-- Leaflet / React Leaflet
-- PostgreSQL + PostGIS (Supabase-compatible)
-- Scheduled GitHub Actions ingestion
-- PWA manifest and service worker
+citizen submission:
+- category, locality/approximate locality, observed_at nullable, description, optional media.
+- moderation_status, created_at。
+- 投稿者連絡先/トークンは公開事象データと分離。正確な私有地座標・投稿者識別情報を公開しない。
+
+## Initial API contract
+- GET /api/sightings?region=&locality=&period=&category=: event cards, provenance, relevant source health and coverage metadata.
+- GET /api/regions: 8地域と全域選択肢。
+- GET /api/localities?region=: 地区/町名階層。
+- GET /api/sources: 情報源状態、最終成功取得、次回確認予定。
+- POST /api/submissions (P1): レート制限付き未確認投稿を受け付ける。
+
+## Freshness and coverage
+- observed_at / published_at / fetched_at を分離。
+- stale閾値は情報源の更新頻度ごとに設定。
+- 状態: current / stale / unavailable / permission_pending / not_integrated。
+- 空結果には情報源カバレッジと状態を含める。
+- 情報源の一部しか接続していない場合、無条件に「該当なし」と表示しない。
+
+## Location and deduplication
+- 8地域を第一階層、地区/町名を第二階層とする。
+- 地区境界は利用許諾のある公的データのみ採用。
+- 曖昧な文章を正確な座標にジオコーディングしない。
+- エリア/地域情報は一般化したマーカーまたは地域ラベルで表示。
+- 重複判定は外部IDを優先。なければ文章、発生時刻、地域、出典を比較。
+- 距離が近いだけで同一事象と断定しない。統合後も出典ごとの記録を保持。
+
+## Security, privacy, safety
+- Push subsystemなし。閲覧にログイン/位置情報許可は不要。
+- 秘密情報はマネージドシークレットで管理し、リポジトリに保存しない。
+- 市民投稿の公開前にレート制限、審査、EXIF除去、保存期間、削除方針を実装。
+- 投稿者情報を公開事象から分離。
+- 緊急通報サービスではない。
+
+## Stack
+Next.js App Router + TypeScript / Leaflet / PostgreSQL + PostGIS / 許諾済み情報源の定期ジョブ / PWA manifest + service worker (Web Pushなし)。
 
 ## Delivery stages
-1. PWA shell and map/filter UI.
-2. Database schema and read API.
-3. First authorized source adapter (prefer municipal email feed after subscription/forwarding method is agreed).
-4. e-Map data adapter after terms and export/API availability are confirmed.
-5. Prefecture Bears adapter only if an official API/export or written permission exists.
-6. Monitoring, notification opt-in, accessibility, and production deployment.
+1. PWA shell and regional feed-first UX.
+2. Region/locality master, feed API, source-health contract, DB model.
+3. 許諾済み公式情報源アダプターを一つずつ実装。
+4. 利用条件に沿ったニュース/公開情報のメタデータ・リンク連携。
+5. 市民投稿と審査ワークフロー。
+6. 地図改善、アクセシビリティ、監視、公開準備。

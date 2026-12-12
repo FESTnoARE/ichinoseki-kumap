@@ -7,6 +7,8 @@ const initial = migration("0001_initial_schema.sql");
 const audit = migration("0002_ingestion_audit.sql");
 const persistence = migration("0003_persist_sightings.sql");
 const publicReads = migration("0004_public_read_views.sql");
+const feedRepository = readFileSync(new URL("../src/lib/sightings/repository.ts", import.meta.url), "utf8");
+const sourceRegistry = readFileSync(new URL("../src/lib/sources/registry.ts", import.meta.url), "utf8");
 
 test("database migrations define the values used by ingestion and public source health", () => {
   for (const value of ["'official'", "'media'", "'unverified'", "'corroborated'", "'corrected'", "'withdrawn'"]) {
@@ -67,4 +69,13 @@ test("public read migration keeps base tables private and exposes permission-fil
   assert.match(publicReads, /create or replace view public\\.public_source_status[\\s\\S]*select id, status, last_success_at/i);
   assert.match(publicReads, /grant select on public\\.public_sightings to anon, authenticated/i);
   assert.match(publicReads, /grant select on public\\.public_source_status to anon, authenticated/i);
+});
+
+test("public API reads use only the anon key and approved projection views", () => {
+  assert.match(feedRepository, /process\\.env\\.SUPABASE_ANON_KEY/);
+  assert.doesNotMatch(feedRepository, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(feedRepository, /rest\\/v1\\/public_sightings/);
+  assert.match(sourceRegistry, /process\\.env\\.SUPABASE_ANON_KEY/);
+  assert.doesNotMatch(sourceRegistry, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(sourceRegistry, /rest\\/v1\\/public_source_status/);
 });

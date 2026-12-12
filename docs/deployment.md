@@ -25,18 +25,19 @@ Copy `.env.example` to `.env.local` for local development.
 
 ## Database setup
 1. Create a Supabase project with PostGIS enabled.
-2. Apply migrations in order: `0001_initial_schema.sql`, `0002_ingestion_audit.sql`, `0003_persist_sightings.sql`, then `0004_public_read_views.sql`.
+2. Apply migrations in order: `0001_initial_schema.sql`, `0002_ingestion_audit.sql`, `0003_persist_sightings.sql`, then `0004_public_read_views.sql`, and finally `0005_source_freshness.sql`.
 3. The third migration adds the atomic `persist_sighting(jsonb)` RPC. It constructs PostGIS geography server-side, serializes identity matching to avoid duplicate races, and is executable only by `service_role`. The audit trigger and RPC explicitly include the Supabase `extensions` schema in their restricted search paths so PostGIS functions can be resolved.
 4. Configure `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in the server environment. Only the anon key is used by public read endpoints.
-5. Keep all source adapters disabled until written reuse permission is documented.
-6. After permission approval, enable only the relevant source and verify ingestion run metrics, audit events, and source status.
-7. Confirm the API returns only approved, non-withdrawn records.
+5. Apply `0005_source_freshness.sql` to configure optional per-source freshness SLAs. Leave the SLA NULL until the source's real publication cadence and permitted polling frequency are verified; NULL is not equivalent to fresh.
+6. Keep all source adapters disabled until written reuse permission is documented.
+7. After permission approval, enable only the relevant source and verify ingestion run metrics, audit events, and source status.
+8. Confirm the API returns only approved, non-withdrawn records.
 
 Without the environment variables, the API returns an honest empty feed and does not show demo or fabricated sightings. The UI and PWA remain usable.
 
 ## Database migration verification
 - `npm test` includes static migration-contract checks for enum/constraint alignment, PostGIS search paths, audit/RLS setup, RPC grants, identity matching, withdrawal protection, and public-view permissions.
-- CI starts a disposable Supabase/PostGIS database, applies all four migrations from an empty database, then runs `supabase/tests/persistence_smoke.sql` against it. This verifies inserts, updates, GeoJSON coordinate order, conflicting identities, withdrawn-record protection, audit events, approved-source filtering, and anonymous-role access restrictions.
+- CI starts a disposable Supabase/PostGIS database, applies all five migrations from an empty database, then runs `supabase/tests/persistence_smoke.sql` against it. This verifies inserts, updates, GeoJSON coordinate order, conflicting identities, withdrawn-record protection, audit events, approved-source filtering, and anonymous-role access restrictions.
 - Before production rollout, repeat the smoke test against a separate non-production project. Do not use real sightings or enable source ingestion for this verification.
 
 ## CI

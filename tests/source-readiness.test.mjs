@@ -88,6 +88,7 @@ test("readiness report marks a fully approved, enabled, registered adapter ready
   const previousPermission = source.reusePermission;
   const previousApproval = source.reuseApproval;
   const previousEnabled = source.ingestionEnabled;
+  const previousGlobal = process.env.SOURCE_INGESTION_ENABLED;
   try {
     source.reusePermission = "approved";
     source.reuseApproval = {
@@ -97,6 +98,7 @@ test("readiness report marks a fully approved, enabled, registered adapter ready
       scope: ["collection", "storage", "processing", "publication", "redistribution"],
     };
     source.ingestionEnabled = true;
+    process.env.SOURCE_INGESTION_ENABLED = "true";
     const item = getSourceReadinessReport([{ sourceId: source.id }]).find((entry) => entry.sourceId === source.id);
     assert.equal(item?.reason, "ready");
     assert.equal(item?.ready, true);
@@ -104,6 +106,8 @@ test("readiness report marks a fully approved, enabled, registered adapter ready
     source.reusePermission = previousPermission;
     source.reuseApproval = previousApproval;
     source.ingestionEnabled = previousEnabled;
+    if (previousGlobal === undefined) delete process.env.SOURCE_INGESTION_ENABLED;
+    else process.env.SOURCE_INGESTION_ENABLED = previousGlobal;
   }
 });
 

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await querySightings(filters);
+    const result = await querySightings({ ...filters, region: filters.effectiveRegion });
 
     return NextResponse.json({
       filters,

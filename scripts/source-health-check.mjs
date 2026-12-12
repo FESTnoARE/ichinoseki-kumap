@@ -21,37 +21,23 @@ export function inspectSourceHealth(payload) {
         || (typeof row.last_success_at === "string" && !Number.isNaN(Date.parse(row.last_success_at))))) {
       throw new Error("Source health response contains an invalid row.");
     }
-    return {
-      id: row.id,
-      status: row.status,
-      lastSuccessAt: row.last_success_at,
-    };
+    return { id: row.id, status: row.status, lastSuccessAt: row.last_success_at };
   });
 
   const critical = rows.filter((row) => row.status === "stale" || row.status === "unavailable");
-  const unconfigured = rows.filter((row) => row.status === "freshness_unconfigured");
-  const disconnected = rows.filter((row) => row.status === "not_connected");
-
   return {
     rows,
     critical,
-    unconfigured,
-    disconnected,
+    unconfigured: rows.filter((row) => row.status === "freshness_unconfigured"),
+    disconnected: rows.filter((row) => row.status === "not_connected"),
     healthy: rows.filter((row) => row.status === "healthy"),
   };
 }
 
-export async function runSourceHealthCheck({
-  url,
-  anonKey,
-  fetcher = fetch,
-  now = new Date(),
-}) {
-  if (!url || !anonKey) {
-    throw new Error("SUPABASE_URL and SUPABASE_ANON_KEY are required.");
-  }
+export async function runSourceHealthCheck({ url, anonKey, fetcher = fetch, now = new Date() }) {
+  if (!url || !anonKey) throw new Error("SUPABASE_URL and SUPABASE_ANON_KEY are required.");
 
-  const baseUrl = url.replace(/\\/$/, "");
+  const baseUrl = url.endsWith("/") ? url.slice(0, -1) : url;
   const response = await fetcher(
     `${baseUrl}/rest/v1/public_source_status?select=id,status,last_success_at&limit=100`,
     {
@@ -60,9 +46,7 @@ export async function runSourceHealthCheck({
       signal: AbortSignal.timeout(8_000),
     },
   );
-  if (!response.ok) {
-    throw new Error(`Source health endpoint returned HTTP ${response.status}.`);
-  }
+  if (!response.ok) throw new Error(`Source health endpoint returned HTTP ${response.status}.`);
 
   const report = inspectSourceHealth(await response.json());
   const lines = [
@@ -79,9 +63,7 @@ export async function runSourceHealthCheck({
     lines.push(`- NOTICE ${source.id}: freshness threshold is not configured`);
   }
   const summary = lines.join("\\n");
-  if (report.critical.length > 0) {
-    throw new Error(`${summary}\\nOne or more sources require operator attention.`);
-  }
+  if (report.critical.length > 0) throw new Error(`${summary}\\nOne or more sources require operator attention.`);
   return summary;
 }
 

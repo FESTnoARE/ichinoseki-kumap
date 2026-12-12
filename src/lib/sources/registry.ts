@@ -73,12 +73,12 @@ export function getPublicSourceStatuses(): SightingSource[] {
 export async function getLivePublicSourceStatuses(): Promise<SightingSource[]> {
   const fallback = getPublicSourceStatuses();
   const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_ANON_KEY;
   if (!url || !key) return fallback;
 
   try {
     const response = await fetch(
-      `${url}/rest/v1/data_sources?select=id,status,last_success_at&limit=100`,
+      `${url}/rest/v1/public_source_status?select=id,status,last_success_at&limit=100`,
       {
         headers: { apikey: key, Authorization: `Bearer ${key}` },
         cache: "no-store",

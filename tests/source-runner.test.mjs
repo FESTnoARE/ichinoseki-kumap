@@ -77,17 +77,33 @@ test("adapter failure is isolated and returned as a bounded outcome", async () =
   }
 });
 
-test("enabled adapters run sequentially and continue after an individual failure", async () => {
+test("enabled adapters run sequentially and isolate individual failures", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;
   source.ingestionEnabled = true;
   try {
     const calls = [];
-    const outcomes = await runEnabledSourceAdapters(async (sourceId) => {
-      calls.push(sourceId);
-    });
-    assert.deepEqual(calls, [source.id]);
-    assert.deepEqual(outcomes, [{ sourceId: source.id, status: "succeeded" }]);
+    const adapters = [
+      {
+        sourceId: source.id,
+        async fetch() {
+          calls.push("first");
+          throw new Error("first adapter failed");
+        },
+      },
+      {
+        sourceId: source.id,
+        async fetch() {
+          calls.push("second");
+          return adapterResult;
+        },
+      },
+    ];
+    const outcomes = await runEnabledSourceAdapters(async () => {
+      calls.push("persist");
+    }, {}, adapters);
+    assert.deepEqual(calls, ["first", "second", "persist"]);
+    assert.deepEqual(outcomes.map((outcome) => outcome.status), ["failed", "succeeded"]);
   } finally {
     source.ingestionEnabled = previous;
   }

@@ -28,6 +28,7 @@ test("resolves explicit former-town prefixes and suffixed community district lab
   assert.equal(resolveRegionFromLocality("山目"), null);
   assert.equal(resolveRegionFromLocality("油島"), null);
   assert.equal(resolveRegionFromLocality("花泉町油島"), "hanaizumi");
+  assert.equal(resolveRegionFromLocality(" 岩手県 一関市 花泉町　涌津 "), "hanaizumi");
   assert.equal(resolveRegionFromLocality("狐禅寺"), null);
   assert.equal(resolveRegionFromLocality("狐禅寺地区"), "ichinoseki");
 });

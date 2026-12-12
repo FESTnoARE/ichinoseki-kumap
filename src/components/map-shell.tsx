@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
@@ -107,7 +108,7 @@ export default function MapShell() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="一関くまマップ ホーム">
+        <Link className="brand" href="/" aria-label="一関くまマップ ホーム">
           <span className="brand-mark" aria-hidden="true">熊</span>
           <span><strong>一関くまマップ</strong><small>ICHINOSEKI BEAR WATCH</small></span>
         </a>

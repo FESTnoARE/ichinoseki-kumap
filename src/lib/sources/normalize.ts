@@ -45,7 +45,8 @@ function normalizeRecord(input: unknown, canonicalUrl: string | null): AdapterRe
   if (record.externalId !== null && (typeof record.externalId !== "string" || !record.externalId.trim() || record.externalId.length > 200)) return null;
   if (record.locality !== null && (typeof record.locality !== "string" || record.locality.trim().length > 100)) return null;
   if (!isValidDate(record.observedAt) || !isValidDate(record.publishedAt)) return null;
-  if (record.location) {
+  if (record.location !== null) {
+    if (typeof record.location !== "object") return null;
     const { latitude, longitude, precision } = record.location;
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
       !Number.isFinite(longitude) || longitude < -180 || longitude > 180 ||

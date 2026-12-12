@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { SOURCE_REGISTRY } from "../src/lib/sources/registry.ts";
 import { runEnabledSourceAdapters, runSourceAdapter } from "../src/lib/sources/runner.ts";
 
+process.env.SOURCE_INGESTION_ENABLED = "true";
+
 const source = SOURCE_REGISTRY.find((item) => item.id === "ichinoseki-city");
 const adapterResult = {
   fetchedAt: "2026-12-12T00:00:00.000Z",
@@ -310,5 +312,39 @@ test("rejects unsafe adapter timeout configuration", async () => {
     source.ingestionEnabled = previous;
     source.reusePermission = previousPermission;
     source.reuseApproval = previousApproval;
+  }
+});
+
+test("global kill switch blocks a fully approved and enabled adapter", async () => {
+  assert.ok(source);
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  const previousGlobal = process.env.SOURCE_INGESTION_ENABLED;
+  source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
+  source.ingestionEnabled = true;
+  delete process.env.SOURCE_INGESTION_ENABLED;
+  let fetched = false;
+  try {
+    await assert.rejects(
+      runSourceAdapter({
+        sourceId: source.id,
+        async fetch() { fetched = true; return adapterResult; },
+      }, async () => undefined),
+      /Global source ingestion is disabled/,
+    );
+    assert.equal(fetched, false);
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+    if (previousGlobal === undefined) delete process.env.SOURCE_INGESTION_ENABLED;
+    else process.env.SOURCE_INGESTION_ENABLED = previousGlobal;
   }
 });

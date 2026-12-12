@@ -32,6 +32,7 @@ function databaseRequest(fetcher: FetchLike, url: string, key: string, path: str
       ...init.headers,
     },
     cache: "no-store",
+    signal: init.signal ?? AbortSignal.timeout(10_000),
   });
 }
 

@@ -18,7 +18,7 @@ select
         last_success_at is null
         or last_success_at < now() - make_interval(mins => freshness_sla_minutes)
       )
-    then 'stale'::public.source_status
+    then 'stale'::text
     else status::text
   end as status,
   last_success_at

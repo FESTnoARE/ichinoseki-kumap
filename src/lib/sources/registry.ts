@@ -68,3 +68,47 @@ export function getPublicSourceStatuses(): SightingSource[] {
     note,
   }));
 }
+
+/** Read operational source health without exposing credentials or internal errors. */
+export async function getLivePublicSourceStatuses(): Promise<SightingSource[]> {
+  const fallback = getPublicSourceStatuses();
+  const url = process.env.SUPABASE_URL?.replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return fallback;
+
+  try {
+    const response = await fetch(
+      `${url}/rest/v1/data_sources?select=id,status,last_success_at&limit=100`,
+      {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return fallback;
+    const rows = await response.json() as Array<{
+      id: string;
+      status: "healthy" | "stale" | "unavailable" | "not_connected";
+      last_success_at: string | null;
+    }>;
+    const liveById = new Map(rows.map((row) => [row.id, row]));
+
+    return fallback.map((source) => {
+      const live = liveById.get(source.id);
+      if (!live) return source;
+      const status: SightingSource["status"] = live.status === "healthy"
+        ? "current"
+        : live.status === "stale"
+          ? "stale"
+          : live.status === "unavailable"
+            ? "unavailable"
+            : source.status;
+      return {
+        ...source,
+        status,
+        lastFetchedAt: live.last_success_at ?? source.lastFetchedAt,
+      };
+    });
+  } catch {
+    return fallback;
+  }
+}

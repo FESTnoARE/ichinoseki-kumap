@@ -70,22 +70,14 @@ export const COMMUNITY_DISTRICTS: ReadonlyArray<{
 ] as const;
 
 const FORMER_TOWN_PREFIXES: ReadonlyArray<{ regionId: RegionId; prefixes: readonly string[] }> = [
-  { regionId: "ichinoseki", prefixes: ["一関"] },
-  { regionId: "hanaizumi", prefixes: ["花泉町", "花泉"] },
-  { regionId: "daito", prefixes: ["大東町", "大東"] },
-  { regionId: "senmaya", prefixes: ["千厩町", "千厩"] },
-  { regionId: "higashiyama", prefixes: ["東山町", "東山"] },
-  { regionId: "murone", prefixes: ["室根町", "室根"] },
-  { regionId: "kawasaki", prefixes: ["川崎町", "川崎"] },
-  { regionId: "fujisawa", prefixes: ["藤沢町", "藤沢"] },
+  { regionId: "hanaizumi", prefixes: ["花泉町"] },
+  { regionId: "daito", prefixes: ["大東町"] },
+  { regionId: "senmaya", prefixes: ["千厩町"] },
+  { regionId: "higashiyama", prefixes: ["東山町"] },
+  { regionId: "murone", prefixes: ["室根町"] },
+  { regionId: "kawasaki", prefixes: ["川崎町"] },
+  { regionId: "fujisawa", prefixes: ["藤沢町"] },
 ];
-
-const COMMUNITY_PREFIXES = COMMUNITY_DISTRICTS.map(({ regionId, name }) => ({
-  regionId,
-  prefixes: [name],
-}));
-
-const REGION_PREFIXES = [...FORMER_TOWN_PREFIXES, ...COMMUNITY_PREFIXES];
 
 export const LOCALITY_PREFIX_OPTIONS = Array.from(new Set([
   ...FORMER_TOWN_PREFIXES.flatMap(({ prefixes }) => prefixes),
@@ -103,14 +95,25 @@ export function normalizeLocality(value: string): string {
 }
 
 /**
- * Resolves known former-town prefixes and published community-district names.
- * Unknown/unprefixed localities remain unresolved rather than being guessed.
+ * Resolves a region only from an explicit former-town address prefix or an
+ * explicitly suffixed community-district label. Bare district/locality names
+ * are ambiguous and remain unresolved.
  */
 export function resolveRegionFromLocality(value: string): RegionId | null {
-  const normalized = normalizeLocality(value);
-  if (!normalized) return null;
+  const explicit = value
+    .normalize("NFKC")
+    .replace(/[\\s　]+/g, "")
+    .replace(/^岩手県/, "")
+    .replace(/^一関市/, "");
+  if (!explicit) return null;
 
-  const candidates = REGION_PREFIXES
+  const district = COMMUNITY_DISTRICTS.find(({ name }) =>
+    explicit === `${name}地区` || explicit === `${name}地域`
+  );
+  if (district) return district.regionId;
+
+  const normalized = normalizeLocality(value);
+  const candidates = FORMER_TOWN_PREFIXES
     .flatMap(({ regionId, prefixes }) => prefixes.map((prefix) => ({ regionId, prefix })))
     .sort((a, b) => b.prefix.length - a.prefix.length);
 

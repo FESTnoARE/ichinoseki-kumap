@@ -45,7 +45,12 @@ export interface SourceAdapter {
  */
 export const SOURCE_ADAPTERS: readonly SourceAdapter[] = [];
 
+export function isGlobalIngestionEnabled(): boolean {
+  return process.env.SOURCE_INGESTION_ENABLED === "true";
+}
+
 export function getRunnableSourceAdapters(): SourceAdapter[] {
+  if (!isGlobalIngestionEnabled()) return [];
   return SOURCE_ADAPTERS.filter((adapter) =>
     SOURCE_REGISTRY.some(
       (source) => source.id === adapter.sourceId && hasDocumentedReuseApproval(source.id) && source.ingestionEnabled,

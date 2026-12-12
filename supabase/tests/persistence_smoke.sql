@@ -23,13 +23,41 @@ begin
   if not has_function_privilege('service_role', 'public.persist_sighting(jsonb)', 'EXECUTE') then
     raise exception 'service_role must execute persist_sighting';
   end if;
-  if has_table_privilege('anon', 'public.sightings', 'SELECT') or
-     has_table_privilege('authenticated', 'public.sightings', 'SELECT') then
-    raise exception 'base sightings table must not be directly readable';
+  if exists (
+    select 1
+    from unnest(array[
+      'public.sightings',
+      'public.data_sources',
+      'public.ingestion_runs',
+      'public.regions',
+      'public.region_aliases',
+      'public.sighting_audit_events'
+    ]) as private_table(table_name)
+    where has_table_privilege('anon', private_table.table_name, 'SELECT')
+       or has_table_privilege('authenticated', private_table.table_name, 'SELECT')
+  ) then
+    raise exception 'base tables must not be directly readable by public roles';
   end if;
   if not has_table_privilege('anon', 'public.public_sightings', 'SELECT') or
      not has_table_privilege('anon', 'public.public_source_status', 'SELECT') then
-    raise exception 'anon must read only the public projection views';
+    raise exception 'anon must read the public projection views';
+  end if;
+
+  if (select array_agg(column_name order by ordinal_position)
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'public_sightings')
+     <> array[
+       'id', 'region', 'category', 'summary', 'locality', 'observed_at',
+       'published_at', 'fetched_at', 'verification', 'source_url',
+       'location_precision', 'location', 'source_name'
+     ]::text[] then
+    raise exception 'public sightings view exposes an unexpected column projection';
+  end if;
+  if (select array_agg(column_name order by ordinal_position)
+      from information_schema.columns
+      where table_schema = 'public' and table_name = 'public_source_status')
+     <> array['id', 'status', 'last_success_at']::text[] then
+    raise exception 'public source status view exposes an unexpected column projection';
   end if;
 
   v_payload := jsonb_build_object(

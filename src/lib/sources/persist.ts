@@ -1,15 +1,15 @@
+import "server-only";
 import { assertSourceAdapterMayRun, type AdapterRecord, type AdapterResult } from "./adapter.ts";
 import { normalizeAdapterResult } from "./normalize.ts";
 
 type FetchLike = typeof fetch;
-type ExistingSighting = { id: string; external_id: string | null; content_hash: string };
-
 type IngestionSummary = {
   runId: string;
   recordsSeen: number;
   recordsInserted: number;
   recordsUpdated: number;
   recordsRejected: number;
+  recordsIgnoredWithdrawn: number;
   completeness: "complete" | "partial";
   warnings: string[];
 };
@@ -34,35 +34,6 @@ function databaseRequest(fetcher: FetchLike, url: string, key: string, path: str
   });
 }
 
-async function findExisting(
-  fetcher: FetchLike,
-  url: string,
-  key: string,
-  sourceId: string,
-  record: AdapterRecord,
-): Promise<ExistingSighting | null> {
-  const lookup = async (column: "external_id" | "content_hash", value: string) => {
-    const params = new URLSearchParams({
-      select: "id,external_id,content_hash",
-      source_id: `eq.${sourceId}`,
-      [column]: `eq.${value}`,
-      limit: "2",
-    });
-    const response = await databaseRequest(fetcher, url, key, `sightings?${params}`);
-    if (!response.ok) throw new Error(`Sighting lookup failed with status ${response.status}`);
-    const rows = await response.json() as ExistingSighting[];
-    if (rows.length > 1) throw new Error(`Multiple existing sightings match ${column} for source ${sourceId}.`);
-    return rows[0] ?? null;
-  };
-
-  const byExternalId = record.externalId ? await lookup("external_id", record.externalId) : null;
-  const byHash = await lookup("content_hash", record.contentHash);
-  if (byExternalId && byHash && byExternalId.id !== byHash.id) {
-    throw new Error("External ID and content hash resolve to different existing records; manual reconciliation is required.");
-  }
-  return byExternalId ?? byHash;
-}
-
 function toDatabaseRow(sourceId: string, fetchedAt: string, record: AdapterRecord) {
   return {
     source_id: sourceId,
@@ -84,13 +55,12 @@ function toDatabaseRow(sourceId: string, fetchedAt: string, record: AdapterRecor
     verification: record.verification,
     source_url: record.sourceUrl,
     content_hash: record.contentHash,
-    withdrawn_at: null,
   };
 }
 
 /**
- * Persist one normalized source batch. This is intentionally callable only by
- * a trusted server-side worker after the source registry grants ingestion.
+ * Persist a normalized source batch. Each record is atomically matched and
+ * written by the database RPC; permission is checked before any DB request.
  */
 export async function persistAdapterResult(
   sourceId: string,
@@ -118,29 +88,25 @@ export async function persistAdapterResult(
 
   let recordsInserted = 0;
   let recordsUpdated = 0;
+  let recordsIgnoredWithdrawn = 0;
   let recordsRejected = normalized.rejectedCount;
   const warnings = [...normalized.warnings];
 
   try {
     for (const record of normalized.records) {
       try {
-        const existing = await findExisting(fetcher, url, key, sourceId, record);
-        const row = toDatabaseRow(sourceId, normalized.fetchedAt, record);
-        const response = existing
-          ? await databaseRequest(fetcher, url, key, `sightings?id=eq.${encodeURIComponent(existing.id)}`, {
-              method: "PATCH",
-              headers: { Prefer: "return=minimal" },
-              body: JSON.stringify(row),
-            })
-          : await databaseRequest(fetcher, url, key, "sightings", {
-              method: "POST",
-              headers: { Prefer: "return=minimal" },
-              body: JSON.stringify(row),
-            });
-
-        if (!response.ok) throw new Error(`Sighting write failed with status ${response.status}`);
-        if (existing) recordsUpdated += 1;
-        else recordsInserted += 1;
+        const response = await databaseRequest(fetcher, url, key, "rpc/persist_sighting", {
+          method: "POST",
+          headers: { Prefer: "return=representation" },
+          body: JSON.stringify({ p_sighting: toDatabaseRow(sourceId, normalized.fetchedAt, record) }),
+        });
+        if (!response.ok) throw new Error(`Atomic sighting persistence failed with status ${response.status}`);
+        const resultRows = await response.json() as Array<{ sighting_id: string; operation: string }>;
+        const operation = resultRows[0]?.operation;
+        if (operation === "inserted") recordsInserted += 1;
+        else if (operation === "updated") recordsUpdated += 1;
+        else if (operation === "ignored_withdrawn") recordsIgnoredWithdrawn += 1;
+        else throw new Error("Database returned an unknown persistence operation.");
       } catch (error) {
         recordsRejected += 1;
         warnings.push(error instanceof Error ? error.message.slice(0, 500) : "Unknown record persistence error.");
@@ -150,11 +116,12 @@ export async function persistAdapterResult(
     const completeness = normalized.completeness === "complete" && recordsRejected === 0
       ? "complete"
       : "partial";
+    const now = new Date().toISOString();
     const finishResponse = await databaseRequest(fetcher, url, key, `ingestion_runs?id=eq.${encodeURIComponent(runId)}`, {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        finished_at: new Date().toISOString(),
+        finished_at: now,
         status: "succeeded",
         records_inserted: recordsInserted,
         records_updated: recordsUpdated,
@@ -170,10 +137,10 @@ export async function persistAdapterResult(
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
         status: "healthy",
-        last_success_at: new Date().toISOString(),
-        last_attempt_at: new Date().toISOString(),
+        last_success_at: now,
+        last_attempt_at: now,
         last_error: null,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       }),
     });
     if (!sourceStatusResponse.ok) throw new Error(`Could not update source health: ${sourceStatusResponse.status}`);
@@ -184,25 +151,27 @@ export async function persistAdapterResult(
       recordsInserted,
       recordsUpdated,
       recordsRejected,
+      recordsIgnoredWithdrawn,
       completeness,
       warnings: warnings.slice(0, 50),
     };
   } catch (error) {
+    const now = new Date().toISOString();
     await databaseRequest(fetcher, url, key, `data_sources?id=eq.${encodeURIComponent(sourceId)}`, {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
         status: "unavailable",
-        last_attempt_at: new Date().toISOString(),
+        last_attempt_at: now,
         last_error: error instanceof Error ? error.message.slice(0, 500) : "Unknown ingestion failure.",
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       }),
     }).catch(() => undefined);
     await databaseRequest(fetcher, url, key, `ingestion_runs?id=eq.${encodeURIComponent(runId)}`, {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({
-        finished_at: new Date().toISOString(),
+        finished_at: now,
         status: "failed",
         records_inserted: recordsInserted,
         records_updated: recordsUpdated,

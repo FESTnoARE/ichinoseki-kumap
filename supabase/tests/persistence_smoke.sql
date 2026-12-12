@@ -43,7 +43,7 @@ begin
     raise exception 'anon must read the public projection views';
   end if;
 
-  if (select array_agg(column_name order by ordinal_position)
+  if (select array_agg(column_name::text order by ordinal_position)
       from information_schema.columns
       where table_schema = 'public' and table_name = 'public_sightings')
      <> array[
@@ -53,7 +53,7 @@ begin
      ]::text[] then
     raise exception 'public sightings view exposes an unexpected column projection';
   end if;
-  if (select array_agg(column_name order by ordinal_position)
+  if (select array_agg(column_name::text order by ordinal_position)
       from information_schema.columns
       where table_schema = 'public' and table_name = 'public_source_status')
      <> array['id', 'status', 'last_success_at']::text[] then

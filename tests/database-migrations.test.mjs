@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = (name) => readFileSync(new URL(`../supabase/migrations/${name}`, import.meta.url), "utf8");
+const initial = migration("0001_initial_schema.sql");
+const audit = migration("0002_ingestion_audit.sql");
+const persistence = migration("0003_persist_sightings.sql");
+
+test("database migrations define the values used by ingestion and public source health", () => {
+  for (const value of ["'official'", "'media'", "'unverified'", "'corroborated'", "'corrected'", "'withdrawn'"]) {
+    assert.ok(initial.includes(value), `missing verification value ${value}`);
+  }
+  for (const value of ["'sighting'", "'trace'", "'damage'", "'advisory'"]) {
+    assert.ok(initial.includes(value), `missing category value ${value}`);
+  }
+  for (const value of ["'exact'", "'block'", "'area'", "'region'", "'unknown'"]) {
+    assert.ok(initial.includes(value), `missing location precision ${value}`);
+  }
+  for (const value of ["'healthy'", "'stale'", "'unavailable'", "'not_connected'"]) {
+    assert.ok(initial.includes(value), `missing source status ${value}`);
+  }
+  assert.match(initial, /unique\s*\(source_id, external_id\)/i);
+  assert.match(initial, /unique\s*\(source_id, content_hash\)/i);
+});
+
+test("audit trigger can resolve PostGIS functions under its restricted search path", () => {
+  assert.match(audit, /security definer\s+set search_path = public, extensions/i);
+  assert.match(audit, /create trigger sightings_audit_after_write/i);
+  assert.match(audit, /alter table public\.sighting_audit_events enable row level security/i);
+  assert.match(audit, /revoke all on function public\.audit_sighting_change\(\) from public/i);
+});
+
+test("persistence RPC is service-role-only and protects identity and withdrawal invariants", () => {
+  assert.match(persistence, /security definer\s+set search_path = public, extensions/i);
+  assert.match(persistence, /revoke all on function public\.persist_sighting\(jsonb\) from public, anon, authenticated/i);
+  assert.match(persistence, /grant execute on function public\.persist_sighting\(jsonb\) to service_role/i);
+  assert.match(persistence, /external ID and content hash identify different sightings/i);
+  assert.match(persistence, /v_existing\.withdrawn_at is not null or v_existing\.verification = 'withdrawn'/i);
+  assert.match(persistence, /coordinates'\)->>0\)::double precision/i);
+  assert.match(persistence, /coordinates'\)->>1\)::double precision/i);
+  assert.match(persistence, /order by keys\.lock_key/i);
+});
+
+test("ingestion audit metrics match the fields written by the persistence service", () => {
+  for (const column of ["records_updated", "records_rejected", "completeness", "warnings"]) {
+    assert.match(audit, new RegExp(`add column if not exists ${column}\\b`, "i"));
+  }
+  assert.match(audit, /completeness in \('complete', 'partial'\)/i);
+});

@@ -56,3 +56,53 @@ test("readiness report distinguishes approved but intentionally disabled sources
     source.ingestionEnabled = previousEnabled;
   }
 });
+
+test("readiness report distinguishes an approved but unregistered adapter", () => {
+  const source = SOURCE_REGISTRY.find((item) => item.id === "ichinoseki-city");
+  assert.ok(source);
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  const previousEnabled = source.ingestionEnabled;
+  try {
+    source.reusePermission = "approved";
+    source.reuseApproval = {
+      approvedAt: "2026-12-12T00:00:00.000Z",
+      reviewer: "test reviewer",
+      evidenceRef: "internal://permission-record",
+      scope: ["collection", "storage", "processing", "publication", "redistribution"],
+    };
+    source.ingestionEnabled = true;
+    const item = getSourceReadinessReport([]).find((entry) => entry.sourceId === source.id);
+    assert.equal(item?.reason, "adapter_not_registered");
+    assert.equal(item?.ready, false);
+  } finally {
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+    source.ingestionEnabled = previousEnabled;
+  }
+});
+
+test("readiness report marks a fully approved, enabled, registered adapter ready", () => {
+  const source = SOURCE_REGISTRY.find((item) => item.id === "ichinoseki-city");
+  assert.ok(source);
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  const previousEnabled = source.ingestionEnabled;
+  try {
+    source.reusePermission = "approved";
+    source.reuseApproval = {
+      approvedAt: "2026-12-12T00:00:00.000Z",
+      reviewer: "test reviewer",
+      evidenceRef: "internal://permission-record",
+      scope: ["collection", "storage", "processing", "publication", "redistribution"],
+    };
+    source.ingestionEnabled = true;
+    const item = getSourceReadinessReport([{ sourceId: source.id }]).find((entry) => entry.sourceId === source.id);
+    assert.equal(item?.reason, "ready");
+    assert.equal(item?.ready, true);
+  } finally {
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+    source.ingestionEnabled = previousEnabled;
+  }
+});

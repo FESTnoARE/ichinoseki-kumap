@@ -111,7 +111,7 @@ export default function MapShell() {
         <Link className="brand" href="/" aria-label="一関くまマップ ホーム">
           <span className="brand-mark" aria-hidden="true">熊</span>
           <span><strong>一関くまマップ</strong><small>ICHINOSEKI BEAR WATCH</small></span>
-        </a>
+        </Link>
         <a className="topbar-source-link" href="#sources">情報源の状況 <span aria-hidden="true">↓</span></a>
       </header>
 

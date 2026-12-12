@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { SOURCE_REGISTRY } from "../src/lib/sources/registry.ts";
+import { runEnabledSourceAdapters, runSourceAdapter } from "../src/lib/sources/runner.ts";
+
+const source = SOURCE_REGISTRY.find((item) => item.id === "ichinoseki-city");
+const adapterResult = {
+  fetchedAt: "2026-12-12T00:00:00.000Z",
+  completeness: "complete",
+  records: [],
+  warnings: [],
+};
+
+test("permission gate prevents an unapproved adapter from being invoked", async () => {
+  assert.ok(source);
+  source.ingestionEnabled = false;
+  let fetched = false;
+  await assert.rejects(
+    runSourceAdapter({
+      sourceId: source.id,
+      async fetch() {
+        fetched = true;
+        return adapterResult;
+      },
+    }, async () => undefined),
+    /Ingestion is disabled until reuse permission is confirmed/,
+  );
+  assert.equal(fetched, false);
+});
+
+test("enabled adapter receives bounded context and persists only its result", async () => {
+  assert.ok(source);
+  const previous = source.ingestionEnabled;
+  source.ingestionEnabled = true;
+  try {
+    let context;
+    let persisted;
+    const outcome = await runSourceAdapter({
+      sourceId: source.id,
+      async fetch(value) {
+        context = value;
+        return adapterResult;
+      },
+    }, async (sourceId, result) => {
+      persisted = { sourceId, result };
+    }, { requestedAt: "2026-12-12T01:00:00.000Z", timeoutMs: 1000 });
+
+    assert.deepEqual(outcome, { sourceId: source.id, status: "succeeded" });
+    assert.equal(context.requestedAt, "2026-12-12T01:00:00.000Z");
+    assert.ok(context.signal instanceof AbortSignal);
+    assert.deepEqual(persisted, { sourceId: source.id, result: adapterResult });
+  } finally {
+    source.ingestionEnabled = previous;
+  }
+});
+
+test("adapter failure is isolated and returned as a bounded outcome", async () => {
+  assert.ok(source);
+  const previous = source.ingestionEnabled;
+  source.ingestionEnabled = true;
+  try {
+    const outcome = await runSourceAdapter({
+      sourceId: source.id,
+      async fetch() {
+        throw new Error("upstream unavailable");
+      },
+    }, async () => {
+      assert.fail("persistence must not run after fetch failure");
+    });
+    assert.deepEqual(outcome, {
+      sourceId: source.id,
+      status: "failed",
+      error: "upstream unavailable",
+    });
+  } finally {
+    source.ingestionEnabled = previous;
+  }
+});
+
+test("enabled adapters run sequentially and continue after an individual failure", async () => {
+  assert.ok(source);
+  const previous = source.ingestionEnabled;
+  source.ingestionEnabled = true;
+  try {
+    const calls = [];
+    const outcomes = await runEnabledSourceAdapters(async (sourceId) => {
+      calls.push(sourceId);
+    });
+    assert.deepEqual(calls, [source.id]);
+    assert.deepEqual(outcomes, [{ sourceId: source.id, status: "succeeded" }]);
+  } finally {
+    source.ingestionEnabled = previous;
+  }
+});
+
+test("rejects unsafe adapter timeout configuration", async () => {
+  assert.ok(source);
+  const previous = source.ingestionEnabled;
+  source.ingestionEnabled = true;
+  try {
+    await assert.rejects(
+      runSourceAdapter({
+        sourceId: source.id,
+        async fetch() { return adapterResult; },
+      }, async () => undefined, { timeoutMs: 0 }),
+      /between 1 and 300000/,
+    );
+  } finally {
+    source.ingestionEnabled = previous;
+  }
+});

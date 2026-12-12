@@ -11,6 +11,25 @@ const adapterResult = {
   warnings: [],
 };
 
+
+test("registered adapter selection excludes unapproved or disabled sources", async () => {
+  assert.ok(source);
+  const { getRunnableSourceAdapters } = await import("../src/lib/sources/adapter.ts");
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  try {
+    source.ingestionEnabled = true;
+    source.reusePermission = "pending";
+    assert.deepEqual(getRunnableSourceAdapters(), []);
+    source.reusePermission = "approved";
+    source.ingestionEnabled = false;
+    assert.deepEqual(getRunnableSourceAdapters(), []);
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
+  }
+});
+
 test("permission gate prevents an unapproved adapter from being invoked", async () => {
   assert.ok(source);
   source.ingestionEnabled = false;

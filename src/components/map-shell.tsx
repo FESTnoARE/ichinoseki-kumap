@@ -200,6 +200,7 @@ export default function MapShell() {
             <span>地区・町字</span>
             <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目町、字相去、花泉町涌津…" aria-label="地区・町字で絞り込む" />
             <datalist id="locality-prefix-options">{LOCALITY_SEARCH_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
+            <small className="locality-source-note">148件の町字名・読み仮名（暫定）。出典：<a href="https://www.digital.go.jp/policies/base_registry_address" target="_blank" rel="noreferrer">デジタル庁ABR</a>をもとに、<a href="https://qchizu.jp/data/addresses/pages/岩手県/一関市/" target="_blank" rel="noreferrer">全国Q地図</a>掲載一覧から検索用に整理。</small>
           </label>
           <label className="filter-control category-control">
             <span>情報の種類</span>

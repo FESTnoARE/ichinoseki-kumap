@@ -1,6 +1,6 @@
 "use client";
 
-import { MapContainer, Marker, Popup, TileLayer, ZoomControl } from "react-leaflet";
+import { MapContainer, CircleMarker, Popup, TileLayer, ZoomControl } from "react-leaflet";
 
 type MapPoint = {
   id: string;
@@ -25,7 +25,7 @@ export default function MapView({ center, zoom, points }: Props) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {points.map((point) => (
-          <Marker key={point.id} position={point.coordinates}>
+          <CircleMarker key={point.id} center={point.coordinates} radius={8} pathOptions={{ color: "#ffffff", fillColor: "#b45309", fillOpacity: 0.95, weight: 2 }}>
             <Popup>
               <div className="map-popup">
                 <strong>{point.summary}</strong>

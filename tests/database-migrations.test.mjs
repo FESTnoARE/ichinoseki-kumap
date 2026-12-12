@@ -7,6 +7,7 @@ const initial = migration("0001_initial_schema.sql");
 const audit = migration("0002_ingestion_audit.sql");
 const persistence = migration("0003_persist_sightings.sql");
 const publicReads = migration("0004_public_read_views.sql");
+const sourceFreshness = migration("0005_source_freshness.sql");
 const feedRepository = readFileSync(new URL("../src/lib/sightings/repository.ts", import.meta.url), "utf8");
 const sourceRegistry = readFileSync(new URL("../src/lib/sources/registry.ts", import.meta.url), "utf8");
 
@@ -82,4 +83,13 @@ test("public API reads use only the anon key and approved projection views", () 
   assert.ok(sourceRegistry.includes("process.env.SUPABASE_ANON_KEY"));
   assert.doesNotMatch(sourceRegistry, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.ok(sourceRegistry.includes("rest/v1/public_source_status"));
+});
+
+test("source freshness is derived only from explicitly configured thresholds", () => {
+  assert.match(sourceFreshness, /add column if not exists freshness_sla_minutes integer/i);
+  assert.match(sourceFreshness, /freshness_sla_minutes is null or freshness_sla_minutes between 1 and 43200/i);
+  assert.match(sourceFreshness, /status = 'healthy'/i);
+  assert.match(sourceFreshness, /last_success_at < now\(\) - make_interval\(mins => freshness_sla_minutes\)/i);
+  assert.match(sourceFreshness, /NULL means no agreed freshness threshold/i);
+  assert.match(sourceFreshness, /select\s+id,[\s\S]*last_success_at[\s\S]*from public\.data_sources/i);
 });

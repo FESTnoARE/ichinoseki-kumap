@@ -1,7 +1,7 @@
 import type { FeedResponse, Sighting, SightingCategory, SightingSource } from "@/lib/sightings/types";
 import { resolveRegionFromLocality } from "@/lib/regions";
 
-type PublicFilters = {
+export type PublicFilters = {
   region: string;
   locality: string;
   period: "24h" | "7" | "30" | "90" | "all";

@@ -18,6 +18,12 @@ test("known precision levels are mappable", () => {
   }
 });
 
+test("unexpected runtime precision values are excluded from the map", () => {
+  assert.equal(isMappablePrecision("unrecognized"), false);
+  assert.equal(isMappablePrecision(undefined), false);
+  assert.equal(getSafeMapCoordinates([38.9, 141.1], "unrecognized"), null);
+});
+
 test("broader location precision uses a larger, less specific marker", () => {
   assert.ok(getLocationMarkerRadius("exact") < getLocationMarkerRadius("block"));
   assert.ok(getLocationMarkerRadius("block") < getLocationMarkerRadius("area"));

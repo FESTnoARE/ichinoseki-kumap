@@ -22,7 +22,7 @@ const periods = [
 
 const categoryLabels: Record<string, string> = { sighting: "目撃", trace: "痕跡", damage: "被害", advisory: "注意情報" };
 const verificationLabels: Record<string, string> = { official: "公式発表", media: "報道・公開情報", unverified: "未確認", corroborated: "複数情報で確認", corrected: "訂正済み", withdrawn: "取り下げ" };
-const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "取得中" };
+const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "稼働中" };
 
 type Preferences = {
   region: string;
@@ -285,7 +285,7 @@ export default function MapShell() {
         <div className="sources-heading"><div><p className="eyebrow">DATA SOURCES</p><h2>情報源の状況</h2></div><span>取得・利用条件を確認して順次連携します</span></div>
         {feed?.sources.map((source) => (
           <div className="source-row" key={source.id}>
-            <div className="source-main"><strong>{source.name}</strong><p>{source.note}</p></div>
+            <div className="source-main"><strong>{source.name}</strong><p>{source.note}</p><small>最終取得成功：{formatDate(source.lastFetchedAt)}</small></div>
             <span className={`source-status status-${source.status}`}>{sourceStatusLabels[source.status] ?? "未確認"}</span>
           </div>
         ))}

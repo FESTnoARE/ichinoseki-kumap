@@ -13,18 +13,24 @@ export type SightingFilters = {
 };
 
 const VALID_CATEGORIES = new Set(["all", ...SIGHTING_CATEGORIES]);
+const FILTER_KEYS = ["region", "locality", "period", "category"] as const;
+const CONTROL_CHARACTERS = /[\\u0000-\\u001F\\u007F-\\u009F]/;
 
 /** Parse and validate public feed filters without depending on a Next.js request. */
 export function parseSightingFilters(params: URLSearchParams): SightingFilters | null {
+  // Reject duplicate filter keys instead of silently accepting ambiguous first/last values.
+  if (FILTER_KEYS.some((key) => params.getAll(key).length > 1)) return null;
+
   const region = params.get("region") ?? "all";
-  const localityInput = params.get("locality") ?? "";
+  const localityInput = (params.get("locality") ?? "").trim();
   const locality = normalizeLocality(localityInput);
   const period = params.get("period") ?? "7";
   const category = params.get("category") ?? "all";
 
   const validRegion = REGION_OPTIONS.some((item) => item.id === region);
   if (!validRegion || !VALID_PERIODS.includes(period as SightingPeriod) ||
-    !VALID_CATEGORIES.has(category) || localityInput.length > 100) {
+    !VALID_CATEGORIES.has(category) || localityInput.length > 100 ||
+    CONTROL_CHARACTERS.test(localityInput)) {
     return null;
   }
 

@@ -138,3 +138,25 @@ The public `public_source_status` projection computes stale status from the conf
 - failed retrieval is unavailable and retains the previous successful timestamp.
 
 The current application does not yet include an alert delivery channel. Until monitoring/alerting is configured, an operator must inspect source status and ingestion runs as part of the agreed operational schedule. Do not describe automatic alerting as active.
+
+## 5.2 Scheduled source health monitoring
+
+The repository includes `.github/workflows/source-health-monitor.yml`. It checks the sanitized `public_source_status` projection every 30 minutes and can also be started with `workflow_dispatch`.
+
+Before expecting a result, configure repository Actions secrets:
+
+- `SUPABASE_URL`: the staging or production project's API URL.
+- `SUPABASE_ANON_KEY`: that project's anon key. The monitor does not require the service-role key.
+
+The monitor:
+- queries only `id,status,last_success_at` from the public projection;
+- fails the workflow when any source is `stale` or `unavailable`;
+- reports `freshness_unconfigured` and `not_connected` separately as notices, not as healthy/current;
+- fails closed for HTTP errors, malformed responses, and empty status results;
+- uses an 8-second request timeout and does not write to the database.
+
+GitHub Actions scheduled workflows run from the repository's default branch. Until this workflow is merged into that branch, use **Actions → Source health monitor → Run workflow** on the feature branch to test it manually. The scheduled cadence therefore does not become active while the workflow exists only in this Draft PR.
+
+A failed workflow is a monitoring signal, not a guaranteed page or message. Configure GitHub Actions failure notifications for the responsible operators, or connect an approved alert destination before production launch. The monitor is intentionally read-only and does not retry ingestion, alter source status, or enable any adapter.
+
+When repository secrets are absent, the workflow records a skipped check rather than generating a misleading failure. Configure secrets before relying on monitoring. The current registry has all ingestion adapters disabled; the monitor can validate database connectivity and source-state reporting, but it cannot prove that external feeds are being collected.

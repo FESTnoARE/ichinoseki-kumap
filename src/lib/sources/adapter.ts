@@ -55,13 +55,19 @@ export function getRunnableSourceAdapters(): SourceAdapter[] {
 
 export function hasDocumentedReuseApproval(sourceId: string): boolean {
   const source = SOURCE_REGISTRY.find((item) => item.id === sourceId);
-  if (!source || source.reusePermission !== "approved" || source.reuseApproval === null) return false;
-  const approval = source.reuseApproval;
+  if (!source || source.reusePermission !== "approved" || !source.reuseApproval) return false;
+  const approval: unknown = source.reuseApproval;
+  if (typeof approval !== "object") return false;
+  const candidate = approval as Record<string, unknown>;
   const requiredScopes = ["collection", "storage", "processing", "publication", "redistribution"] as const;
-  return !Number.isNaN(Date.parse(approval.approvedAt))
-    && approval.reviewer.trim().length > 0
-    && approval.evidenceRef.trim().length > 0
-    && requiredScopes.every((scope) => approval.scope.includes(scope));
+  return typeof candidate.approvedAt === "string"
+    && !Number.isNaN(Date.parse(candidate.approvedAt))
+    && typeof candidate.reviewer === "string"
+    && candidate.reviewer.trim().length > 0
+    && typeof candidate.evidenceRef === "string"
+    && candidate.evidenceRef.trim().length > 0
+    && Array.isArray(candidate.scope)
+    && requiredScopes.every((scope) => candidate.scope.includes(scope));
 }
 
 export function assertSourceAdapterMayRun(sourceId: string): void {

@@ -2,7 +2,7 @@ import type { SightingSource } from "@/lib/sightings/types";
 
 export type SourceDefinition = SightingSource & {
   canonicalUrl: string | null;
-  reusePermission: "pending" | "restricted_personal_use_only" | "not_assessed" | "not_implemented";
+  reusePermission: "pending" | "restricted_personal_use_only" | "not_assessed" | "not_implemented" | "approved";
   ingestionEnabled: boolean;
 };
 

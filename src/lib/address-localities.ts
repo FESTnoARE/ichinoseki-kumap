@@ -1,4 +1,4 @@
-import { COMMUNITY_DISTRICTS, resolveRegionFromLocality, type RegionId } from "./regions.ts";
+import { COMMUNITY_DISTRICTS, normalizeLocality, resolveRegionFromLocality, type RegionId } from "./regions.ts";
 
 /**
  * Provisional address-town/aza index transcribed from the Qchizu public listing

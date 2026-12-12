@@ -63,11 +63,18 @@ function normalizeRecord(input: unknown, canonicalUrl: string | null): AdapterRe
 export function normalizeAdapterResult(sourceId: string, result: AdapterResult): NormalizedAdapterResult {
   const source = SOURCE_REGISTRY.find((item) => item.id === sourceId);
   if (!source) throw new Error(`Unknown data source: ${sourceId}`);
-  if (!Number.isFinite(Date.parse(result.fetchedAt))) throw new Error("Adapter returned an invalid fetchedAt timestamp.");
+  if (!result || typeof result !== "object" || !Number.isFinite(Date.parse(result.fetchedAt))) {
+    throw new Error("Adapter returned an invalid fetchedAt timestamp.");
+  }
+  if (!Array.isArray(result.records) || !Array.isArray(result.warnings) ||
+    !["complete", "partial"].includes(result.completeness)) {
+    throw new Error("Adapter returned an invalid result shape.");
+  }
 
   const warnings = result.warnings.filter((item) => typeof item === "string").slice(0, 50).map((item) => item.slice(0, 500));
   const records: AdapterRecord[] = [];
-  const seen = new Set<string>();
+  const seenExternalIds = new Set<string>();
+  const seenContentHashes = new Set<string>();
   let rejectedCount = 0;
 
   for (const input of result.records as unknown[]) {
@@ -76,14 +83,12 @@ export function normalizeAdapterResult(sourceId: string, result: AdapterResult):
       rejectedCount += 1;
       continue;
     }
-    const identity = record.externalId
-      ? `external:${record.externalId}`
-      : `hash:${record.contentHash}`;
-    if (seen.has(identity)) {
+    if ((record.externalId && seenExternalIds.has(record.externalId)) || seenContentHashes.has(record.contentHash)) {
       rejectedCount += 1;
       continue;
     }
-    seen.add(identity);
+    if (record.externalId) seenExternalIds.add(record.externalId);
+    seenContentHashes.add(record.contentHash);
     records.push(record);
   }
 

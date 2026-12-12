@@ -73,7 +73,9 @@ function parsePreferences(snapshot: string): Preferences {
     return {
       region: REGION_OPTIONS.some((item) => item.id === parsed.region) ? parsed.region! : "all",
       period: periods.some((item) => item.id === parsed.period) ? parsed.period! : "7",
-      locality: typeof parsed.locality === "string" ? parsed.locality : "",
+      locality: typeof parsed.locality === "string" && parsed.locality.length <= 100 && !/[\\u0000-\\u001F\\u007F-\\u009F]/.test(parsed.locality)
+        ? parsed.locality
+        : "",
       category: ["all", "sighting", "trace", "damage", "advisory"].includes(parsed.category ?? "")
         ? parsed.category!
         : "all",
@@ -152,7 +154,16 @@ export default function MapShell() {
     return () => controller.abort();
   }, [request]);
 
-  const setRegion = (value: string) => savePreferences({ region: value });
+  const setRegion = (value: string) => {
+    const nextRegion = REGION_OPTIONS.find((item) => item.id === value);
+    const availableLocalities = nextRegion
+      ? new Set(getLocalityOptions(nextRegion.id))
+      : new Set<string>();
+    savePreferences({
+      region: value,
+      locality: value === "all" || availableLocalities.has(locality) ? locality : "",
+    });
+  };
   const setPeriod = (value: string) => savePreferences({ period: value });
   const setLocality = (value: string) => savePreferences({ locality: value });
   const setCategory = (value: string) => savePreferences({ category: value });

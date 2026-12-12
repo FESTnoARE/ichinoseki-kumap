@@ -55,11 +55,12 @@ test("drops duplicate external IDs and duplicate fallback content hashes", () =>
       validRecord({ summary: "重複した同一ID" }),
       validRecord({ externalId: null, contentHash: "same-hash" }),
       validRecord({ externalId: null, contentHash: "same-hash", summary: "重複した同一ハッシュ" }),
+      validRecord({ externalId: "city-002", contentHash: "same-hash", summary: "異なるIDでも同じ内容ハッシュ" }),
     ],
     warnings: [],
   });
   assert.equal(result.records.length, 2);
-  assert.equal(result.rejectedCount, 2);
+  assert.equal(result.rejectedCount, 3);
   assert.equal(result.completeness, "partial");
 });
 

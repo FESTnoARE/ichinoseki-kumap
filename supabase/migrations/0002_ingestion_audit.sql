@@ -28,7 +28,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, extensions
-as $
+as $$
 declare
   old_state jsonb;
   new_state jsonb;

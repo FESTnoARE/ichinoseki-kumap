@@ -52,6 +52,7 @@ export default function MapShell() {
   const [feed, setFeed] = useState<FeedResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const selected = useMemo(() => regions.find((item) => item.id === region) ?? regions[0], [region]);
 
   useEffect(() => {
@@ -99,7 +100,7 @@ export default function MapShell() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [region, period, locality, category]);
+  }, [region, period, locality, category, reloadToken]);
 
   const count = feed?.sightings.length ?? 0;
 
@@ -169,7 +170,7 @@ export default function MapShell() {
         <section className="empty-state error-state" role="alert">
           <span className="empty-icon">!</span><strong>情報を読み込めませんでした</strong>
           <p>通信状態を確認して、もう一度お試しください。情報源の状態は下部からも確認できます。</p>
-          <button type="button" className="retry-button" onClick={() => setRegion((current) => current)}>再読み込み</button>
+          <button type="button" className="retry-button" onClick={() => setReloadToken((value) => value + 1)}>再読み込み</button>
         </section>
       ) : loading ? (
         <section className="loading-state" aria-live="polite">情報を確認しています…</section>

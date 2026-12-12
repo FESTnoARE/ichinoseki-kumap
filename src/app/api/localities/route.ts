@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { REGIONS, type RegionId } from "@/lib/regions";
-import { ADDRESS_LOCALITY_SOURCE, searchAddressLocalities } from "@/lib/address-localities";
+import { parseLocalityFilters } from "@/lib/localities/filters";
+import { searchAddressLocalities, ADDRESS_LOCALITY_SOURCE } from "@/lib/address-localities";
 
 export const dynamic = "force-dynamic";
 
 export function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const region = searchParams.get("region") ?? "all";
-  const query = (searchParams.get("q") ?? "").trim();
-  const validRegion = region === "all" || REGIONS.some((item) => item.id === region);
-  if (!validRegion || query.length > 100) {
+  const filters = parseLocalityFilters(new URL(request.url).searchParams);
+  if (!filters) {
     return NextResponse.json({ error: "Invalid locality query." }, { status: 400 });
   }
 
-  const items = searchAddressLocalities(query, region === "all" ? undefined : region as RegionId);
+  const items = searchAddressLocalities(
+    filters.query,
+    filters.region === "all" ? undefined : filters.region,
+  );
   return NextResponse.json({
     items,
     count: items.length,

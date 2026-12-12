@@ -33,7 +33,7 @@ test("does not guess the region for an unknown locality", () => {
   assert.equal(resolveRegionFromLocality("未登録の地名"), null);
 });
 
-test("contains the 34 community-center districts grouped by official region", () => {
+test("contains 34 community district candidates grouped by official region", () => {
   assert.equal(COMMUNITY_DISTRICTS.length, 34);
   assert.ok(LOCALITY_PREFIX_OPTIONS.includes("山目"));
   assert.ok(LOCALITY_PREFIX_OPTIONS.includes("花泉町"));

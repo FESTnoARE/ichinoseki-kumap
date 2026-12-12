@@ -51,3 +51,20 @@ test("rejects invalid regions, periods, categories, and oversized locality queri
   assert.equal(parseSightingFilters(new URLSearchParams({ category: "unknown" })), null);
   assert.equal(parseSightingFilters(new URLSearchParams({ locality: "あ".repeat(101) })), null);
 });
+
+test("rejects duplicate filter keys instead of accepting ambiguous values", () => {
+  const params = new URLSearchParams();
+  params.append("region", "all");
+  params.append("region", "daito");
+  assert.equal(parseSightingFilters(params), null);
+});
+
+test("rejects control characters in locality input", () => {
+  assert.equal(parseSightingFilters(new URLSearchParams({ locality: "山目\\u0000地区" })), null);
+});
+
+test("trims harmless surrounding whitespace before locality inference", () => {
+  const filters = parseSightingFilters(new URLSearchParams({ locality: "  花泉町涌津  " }));
+  assert.equal(filters?.locality, "花泉町涌津");
+  assert.equal(filters?.effectiveRegion, "hanaizumi");
+});

@@ -11,6 +11,14 @@ export const REGIONS = [
 
 export type RegionId = (typeof REGIONS)[number]["id"];
 
+export const LOCALITY_MASTER_SOURCE = {
+  checkedAt: "2026-12-12",
+  communityDistricts: "https://www.city.ichinoseki.iwate.jp/archive/contents-87291",
+  communityCenters: "https://www.city.ichinoseki.iwate.jp/archive/contents-25931",
+  regionOverview: "https://www.city.ichinoseki.iwate.jp/genre/ichinoseki-gurashi/ig-about-ichinosekishi",
+  addressRegistry: "https://www.digital.go.jp/policies/base_registry_address",
+} as const;
+
 export const REGION_OPTIONS = [
   { id: "all", name: "一関市全域", center: [38.934, 141.126] as [number, number], zoom: 10 },
   ...REGIONS,

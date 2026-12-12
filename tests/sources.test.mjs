@@ -6,6 +6,7 @@ import { SOURCE_ADAPTERS, assertSourceAdapterMayRun, getRunnableSourceAdapters }
 test("all external source ingestion remains disabled until permission is confirmed", () => {
   assert.ok(SOURCE_REGISTRY.length > 0);
   assert.ok(SOURCE_REGISTRY.every((source) => source.ingestionEnabled === false));
+  assert.ok(SOURCE_REGISTRY.every((source) => source.reuseApproval === null));
 });
 
 test("Ichinoseki e-map remains permission-gated", () => {

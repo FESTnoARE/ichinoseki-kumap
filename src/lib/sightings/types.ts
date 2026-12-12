@@ -19,7 +19,8 @@ export type SourceStatus =
   | "permission_pending"
   | "unavailable"
   | "stale"
-  | "current";
+  | "current"
+  | "freshness_unconfigured";
 
 export type Sighting = {
   id: string;

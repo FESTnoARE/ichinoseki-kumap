@@ -155,7 +155,7 @@ The monitor:
 - fails closed for HTTP errors, malformed responses, and empty status results;
 - uses an 8-second request timeout and does not write to the database.
 
-GitHub Actions scheduled workflows run from the repository's default branch. Until this workflow is merged into that branch, use **Actions → Source health monitor → Run workflow** on the feature branch to test it manually. The scheduled cadence therefore does not become active while the workflow exists only in this Draft PR.
+GitHub Actions scheduled workflows run from the repository's default branch. The workflow is present on `main`, so GitHub's scheduled trigger is eligible to run from the default branch. Configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` repository secrets before relying on it; without them, the workflow exits successfully with an explicit skipped notice. Use **Actions → Source health monitor → Run workflow** to test it manually after configuring the secrets.
 
 A failed workflow is a monitoring signal, not a guaranteed page or message. Configure GitHub Actions failure notifications for the responsible operators, or connect an approved alert destination before production launch. The monitor is intentionally read-only and does not retry ingestion, alter source status, or enable any adapter.
 

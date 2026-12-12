@@ -27,3 +27,14 @@ export function getLocationPrecisionLabel(value: MappablePrecision): string {
 export function getLocationMarkerRadius(value: MappablePrecision): number {
   return MARKER_RADII[value];
 }
+
+export function getSafeMapCoordinates(
+  coordinates: [number, number] | null,
+  precision: Sighting["locationPrecision"],
+): [number, number] | null {
+  if (!coordinates || !isMappablePrecision(precision)) return null;
+  const [latitude, longitude] = coordinates;
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  if (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  return [latitude, longitude];
+}

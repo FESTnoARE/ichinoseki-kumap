@@ -50,7 +50,7 @@ test("ingestion audit metrics match the fields written by the persistence servic
 });
 
 test("PL/pgSQL function bodies use balanced dollar-quote delimiters", () => {
-  assert.match(audit, /as \\$\\$[\\s\\S]*?end;\\s*\\$\\$;/i);
-  assert.match(persistence, /as \\$\\$[\\s\\S]*?end;\\s*\\$\\$;/i);
-  assert.doesNotMatch(audit, /as \\$\\s*\\n\\s*declare/i);
+  assert.match(audit, /as \$\$[\\s\\S]*?end;\\s*\$\$;/i);
+  assert.match(persistence, /as \$\$[\\s\\S]*?end;\\s*\$\$;/i);
+  assert.doesNotMatch(audit, /as \$\\s*\\n\\s*declare/i);
 });

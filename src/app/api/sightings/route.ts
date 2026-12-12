@@ -22,8 +22,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Invalid filter parameter." }, { status: 400 });
   }
 
-  // Only explicit regional prefixes are resolved. A bare locality such as
-  // "山目" remains searchable text and is never assigned to a guessed region.
+  // Only explicit former-town address prefixes or suffixed district labels are
+  // resolved. Bare locality names such as "山目" remain unclassified.
   const inferredRegion = resolveRegionFromLocality(locality);
   const effectiveRegion = region === "all" ? inferredRegion ?? "all" : region;
 

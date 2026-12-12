@@ -64,7 +64,7 @@ test("public read migration keeps base tables private and exposes permission-fil
     assert.match(publicReads, new RegExp(`public\\.${table}`, "i"));
   }
   assert.match(publicReads, /revoke all on table[\\s\\S]*from public, anon, authenticated/i);
-  assert.match(publicReads, /create or replace view public\\.public_sightings[\\s\\S]*reuse_permission = 'approved'/i);
+  assert.match(publicReads, /create or replace view public\\.public_sightings[\\s\\S]*s\\.region[\\s\\S]*reuse_permission = 'approved'/i);
   assert.match(publicReads, /s\\.withdrawn_at is null[\\s\\S]*s\\.verification <> 'withdrawn'/i);
   assert.match(publicReads, /create or replace view public\\.public_source_status[\\s\\S]*select id, status, last_success_at/i);
   assert.match(publicReads, /grant select on public\\.public_sightings to anon, authenticated/i);

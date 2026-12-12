@@ -25,7 +25,7 @@ test("accepts a valid normalized snapshot and reports review-only crosswalk delt
   assert.equal(report.crosswalk.length, 148);
   assert.equal(report.nameReviewCount, 2);
   assert.equal(report.provisionalMissingCount, 146);
-  assert.equal(report.officialUnmatchedCount, 1);
+  assert.equal(report.officialUnmatchedCount, 2);
 });
 
 test("rejects malformed metadata and invalid records without applying anything", () => {

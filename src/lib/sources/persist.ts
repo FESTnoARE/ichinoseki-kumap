@@ -165,6 +165,19 @@ export async function persistAdapterResult(
     });
     if (!finishResponse.ok) throw new Error(`Could not finish ingestion run: ${finishResponse.status}`);
 
+    const sourceStatusResponse = await databaseRequest(fetcher, url, key, `data_sources?id=eq.${encodeURIComponent(sourceId)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        status: "healthy",
+        last_success_at: new Date().toISOString(),
+        last_attempt_at: new Date().toISOString(),
+        last_error: null,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!sourceStatusResponse.ok) throw new Error(`Could not update source health: ${sourceStatusResponse.status}`);
+
     return {
       runId,
       recordsSeen: result.records.length,
@@ -175,6 +188,16 @@ export async function persistAdapterResult(
       warnings: warnings.slice(0, 50),
     };
   } catch (error) {
+    await databaseRequest(fetcher, url, key, `data_sources?id=eq.${encodeURIComponent(sourceId)}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({
+        status: "unavailable",
+        last_attempt_at: new Date().toISOString(),
+        last_error: error instanceof Error ? error.message.slice(0, 500) : "Unknown ingestion failure.",
+        updated_at: new Date().toISOString(),
+      }),
+    }).catch(() => undefined);
     await databaseRequest(fetcher, url, key, `ingestion_runs?id=eq.${encodeURIComponent(runId)}`, {
       method: "PATCH",
       headers: { Prefer: "return=minimal" },

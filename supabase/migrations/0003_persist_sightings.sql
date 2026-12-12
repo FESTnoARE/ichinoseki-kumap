@@ -13,6 +13,8 @@ declare
   v_content_hash text;
   v_existing public.sightings%rowtype;
   v_location geography(point, 4326);
+  v_external_lock bigint;
+  v_hash_lock bigint;
   v_operation text;
   v_id uuid;
 begin
@@ -24,14 +26,20 @@ begin
     raise exception 'Invalid source identity or content hash';
   end if;
 
-  -- Lock both identity keys in a consistent order so concurrent refreshes
-  -- cannot race on either unique constraint (external ID or content hash).
-  perform pg_advisory_xact_lock(hashtextextended(
+  -- Acquire both identity locks in numeric order. Sorting avoids deadlocks
+  -- even if a hash collision makes different records contend across key types.
+  v_external_lock := hashtextextended(
     v_source_id || ':external:' || coalesce(v_external_id, ''), 0
-  ));
-  perform pg_advisory_xact_lock(hashtextextended(
+  );
+  v_hash_lock := hashtextextended(
     v_source_id || ':hash:' || v_content_hash, 0
-  ));
+  );
+  perform pg_advisory_xact_lock(lock_key)
+  from (
+    select distinct keys.lock_key
+    from unnest(array[v_external_lock, v_hash_lock]) as keys(lock_key)
+    order by keys.lock_key
+  ) as ordered_locks;
 
   if v_external_id is not null then
     select * into v_existing

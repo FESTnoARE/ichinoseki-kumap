@@ -17,16 +17,26 @@ test("registered adapter selection excludes unapproved or disabled sources", asy
   const { getRunnableSourceAdapters } = await import("../src/lib/sources/adapter.ts");
   const previousEnabled = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   try {
     source.ingestionEnabled = true;
     source.reusePermission = "pending";
+  source.reuseApproval = null;
+    source.reuseApproval = null;
     assert.deepEqual(getRunnableSourceAdapters(), []);
     source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
     source.ingestionEnabled = false;
     assert.deepEqual(getRunnableSourceAdapters(), []);
   } finally {
     source.ingestionEnabled = previousEnabled;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });
 
@@ -51,7 +61,14 @@ test("enabled adapter receives bounded context and persists only its result", as
   assert.ok(source);
   const previous = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
   source.ingestionEnabled = true;
   try {
     let context;
@@ -73,6 +90,7 @@ test("enabled adapter receives bounded context and persists only its result", as
   } finally {
     source.ingestionEnabled = previous;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });
 
@@ -80,7 +98,14 @@ test("adapter failure is isolated and returned as a bounded outcome", async () =
   assert.ok(source);
   const previous = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
   source.ingestionEnabled = true;
   try {
     const outcome = await runSourceAdapter({
@@ -99,6 +124,7 @@ test("adapter failure is isolated and returned as a bounded outcome", async () =
   } finally {
     source.ingestionEnabled = previous;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });
 
@@ -106,7 +132,14 @@ test("enabled adapters run sequentially and isolate individual failures", async 
   assert.ok(source);
   const previous = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
   source.ingestionEnabled = true;
   try {
     const calls = [];
@@ -134,6 +167,7 @@ test("enabled adapters run sequentially and isolate individual failures", async 
   } finally {
     source.ingestionEnabled = previous;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });
 
@@ -142,8 +176,10 @@ test("enabled flag cannot bypass pending reuse permission", async () => {
   assert.ok(source);
   const previousEnabled = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   source.ingestionEnabled = true;
   source.reusePermission = "pending";
+  source.reuseApproval = null;
   let fetched = false;
   try {
     await assert.rejects(
@@ -160,6 +196,7 @@ test("enabled flag cannot bypass pending reuse permission", async () => {
   } finally {
     source.ingestionEnabled = previousEnabled;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });
 
@@ -167,8 +204,15 @@ test("approved permission alone cannot bypass the explicit disabled flag", async
   assert.ok(source);
   const previousEnabled = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   source.ingestionEnabled = false;
   source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
   try {
     await assert.rejects(
       runSourceAdapter({
@@ -180,6 +224,36 @@ test("approved permission alone cannot bypass the explicit disabled flag", async
   } finally {
     source.ingestionEnabled = previousEnabled;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+  }
+});
+
+
+test("approved flag without complete evidence cannot run an adapter", async () => {
+  assert.ok(source);
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  source.ingestionEnabled = true;
+  source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "reviewer",
+    evidenceRef: "internal://record",
+    scope: ["collection", "storage"],
+  };
+  try {
+    await assert.rejects(
+      runSourceAdapter({
+        sourceId: source.id,
+        async fetch() { return adapterResult; },
+      }, async () => undefined),
+      /documented reuse approval is complete/,
+    );
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });
 
@@ -187,7 +261,14 @@ test("rejects unsafe adapter timeout configuration", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;
   const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
   source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
   source.ingestionEnabled = true;
   try {
     await assert.rejects(
@@ -200,5 +281,6 @@ test("rejects unsafe adapter timeout configuration", async () => {
   } finally {
     source.ingestionEnabled = previous;
     source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
   }
 });

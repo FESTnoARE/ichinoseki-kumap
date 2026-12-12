@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SOURCE_REGISTRY, getPublicSourceStatuses } from "../src/lib/sources/registry.ts";
+import { SOURCE_ADAPTERS, assertSourceAdapterMayRun, getRunnableSourceAdapters } from "../src/lib/sources/adapter.ts";
 
 test("all external source ingestion remains disabled until permission is confirmed", () => {
   assert.ok(SOURCE_REGISTRY.length > 0);
@@ -25,6 +26,13 @@ test("Iwate Bears is not treated as an undocumented public API", () => {
 
 test("the discontinued Ichinoseki email service is not registered", () => {
   assert.ok(SOURCE_REGISTRY.every((source) => !/一関メール|いちのせきメール/.test(source.name)));
+});
+
+test("no source adapter can run before a source is explicitly enabled", () => {
+  assert.equal(SOURCE_ADAPTERS.length, 0);
+  assert.deepEqual(getRunnableSourceAdapters(), []);
+  assert.throws(() => assertSourceAdapterMayRun("ichinoseki-e-map"), /Ingestion is disabled/);
+  assert.throws(() => assertSourceAdapterMayRun("unknown-source"), /Unknown data source/);
 });
 
 test("public source status does not expose ingestion controls", () => {

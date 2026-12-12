@@ -99,7 +99,7 @@ create table public.sightings (
   category public.sighting_category not null,
   summary text not null,
   raw_text text,
-  location public.geography(point, 4326),
+  location geography(point, 4326),
   location_precision public.location_precision not null default 'unknown',
   verification public.sighting_verification not null default 'official',
   source_url text not null,

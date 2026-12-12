@@ -1,5 +1,5 @@
-import type { SightingCategory, SightingVerification } from "@/lib/sightings/types";
-import { SOURCE_REGISTRY } from "@/lib/sources/registry";
+import type { SightingCategory, SightingVerification } from "../sightings/types";
+import { SOURCE_REGISTRY } from "./registry";
 
 export type AdapterLocation = {
   latitude: number;

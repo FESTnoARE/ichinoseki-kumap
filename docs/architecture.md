@@ -77,7 +77,7 @@ citizen submission:
 ## Stack
 Next.js App Router + TypeScript / Leaflet / PostgreSQL + PostGIS / 許諾済み情報源の定期ジョブ / PWA manifest + service worker (Web Pushなし)。
 
-## Delivery stages
+## Implemented foundation (2026-12-12)\n- 旧8地域マスター、明示的な町名接頭辞による地域判定、APIフィルター検証を実装。\n- 出没カテゴリ・確認状態・位置精度の型とDBスキーマを定義。\n- 情報源レジストリ、再利用許諾ゲート、fail-closedなアダプター契約を実装。現在はアダプター未登録で自動取得なし。\n- 地域判定の単体テストをCIで実行。\n- 詳細町字の地域対応表は未確定のため、接頭辞がない町字を自動分類しない。\n\n## Delivery stages
 1. PWA shell and regional feed-first UX.
 2. Region/locality master, feed API, source-health contract, DB model.
 3. 許諾済み公式情報源アダプターを一つずつ実装。

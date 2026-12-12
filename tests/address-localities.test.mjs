@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ADDRESS_LOCALITIES, ADDRESS_LOCALITY_SOURCE, searchAddressLocalities } from "../src/lib/address-localities.ts";
+import { ADDRESS_LOCALITIES, ADDRESS_LOCALITY_SOURCE, getLocalityOptions, searchAddressLocalities } from "../src/lib/address-localities.ts";
 
 test("loads the current provisional Ichinoseki address-town index", () => {
   assert.equal(ADDRESS_LOCALITIES.length, 148);
@@ -33,4 +33,13 @@ test("region filtering includes only explicitly resolved records", () => {
   const results = searchAddressLocalities("", "hanaizumi");
   assert.ok(results.length > 0);
   assert.ok(results.every((item) => item.regionId === "hanaizumi"));
+});
+
+test("scopes address and community suggestions to the selected region", () => {
+  const hanaizumi = getLocalityOptions("hanaizumi");
+  assert.ok(hanaizumi.includes("花泉町涌津"));
+  assert.ok(hanaizumi.includes("永井"));
+  assert.ok(!hanaizumi.includes("大東町摺沢"));
+  assert.ok(!hanaizumi.includes("字相去"));
+  assert.ok(getLocalityOptions().includes("字相去"));
 });

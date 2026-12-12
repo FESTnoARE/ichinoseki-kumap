@@ -7,20 +7,61 @@ export type SightingQuery = {
   category: "all" | SightingCategory;
 };
 
-type DatabaseRow = {
-  id: string;
-  category: SightingCategory;
-  summary: string;
-  locality: string | null;
-  observed_at: string | null;
-  published_at: string | null;
-  fetched_at: string;
-  verification: Sighting["verification"];
-  source_url: string;
-  location_precision: Sighting["locationPrecision"];
-  location: { type: string; coordinates: number[] } | null;
-  source_name: string | null;
-};
+
+const CATEGORIES = new Set<SightingCategory>(["sighting", "trace", "damage", "advisory"]);
+const VERIFICATIONS = new Set<Sighting["verification"]>(["official", "media", "unverified", "corroborated", "corrected", "withdrawn"]);
+const PRECISIONS = new Set<Sighting["locationPrecision"]>(["exact", "block", "area", "region", "unknown"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isNullableDate(value: unknown): value is string | null {
+  return value === null || (typeof value === "string" && !Number.isNaN(Date.parse(value)));
+}
+
+function parseDatabaseRow(value: unknown): Sighting | null {
+  if (!isRecord(value)) return null;
+  const row = value;
+  if (
+    typeof row.id !== "string" || !row.id ||
+    typeof row.category !== "string" || !CATEGORIES.has(row.category as SightingCategory) ||
+    typeof row.summary !== "string" || !row.summary.trim() ||
+    !(row.locality === null || typeof row.locality === "string") ||
+    !isNullableDate(row.observed_at) || !isNullableDate(row.published_at) ||
+    typeof row.fetched_at !== "string" || Number.isNaN(Date.parse(row.fetched_at)) ||
+    typeof row.verification !== "string" || !VERIFICATIONS.has(row.verification as Sighting["verification"]) ||
+    !(row.source_url === null || typeof row.source_url === "string") ||
+    typeof row.location_precision !== "string" || !PRECISIONS.has(row.location_precision as Sighting["locationPrecision"]) ||
+    !(row.source_name === null || typeof row.source_name === "string")
+  ) return null;
+
+  let coordinates: [number, number] | null = null;
+  if (row.location !== null) {
+    if (!isRecord(row.location) || row.location.type !== "Point" || !Array.isArray(row.location.coordinates) ||
+      row.location.coordinates.length !== 2) return null;
+    const [longitude, latitude] = row.location.coordinates;
+    if (typeof longitude !== "number" || typeof latitude !== "number" ||
+      !Number.isFinite(longitude) || !Number.isFinite(latitude) ||
+      longitude < -180 || longitude > 180 || latitude < -90 || latitude > 90) return null;
+    coordinates = [latitude, longitude];
+  }
+
+  return {
+    id: row.id,
+    category: row.category as SightingCategory,
+    summary: row.summary,
+    locality: row.locality,
+    observedAt: row.observed_at,
+    publishedAt: row.published_at,
+    fetchedAt: row.fetched_at,
+    verification: row.verification as Sighting["verification"],
+    sourceName: row.source_name ?? "出典不明",
+    sourceUrl: row.source_url,
+    locationPrecision: row.location_precision as Sighting["locationPrecision"],
+    coordinates,
+  };
+}
 
 export function buildPeriodFilter(periodStart: string): string {
   return `(observed_at.gte.${periodStart},and(observed_at.is.null,or(published_at.gte.${periodStart},and(published_at.is.null,fetched_at.gte.${periodStart}))))`;
@@ -84,24 +125,15 @@ export async function querySightings(filters: SightingQuery): Promise<{
     throw new Error(`Sighting database query failed with status ${response.status}`);
   }
 
-  const rows = (await response.json()) as DatabaseRow[];
+  const payload: unknown = await response.json();
+  if (!Array.isArray(payload)) {
+    throw new Error("Sighting database returned an invalid response.");
+  }
   return {
     databaseConfigured: true,
-    sightings: rows.map((row) => ({
-      id: row.id,
-      category: row.category,
-      summary: row.summary,
-      locality: row.locality,
-      observedAt: row.observed_at,
-      publishedAt: row.published_at,
-      fetchedAt: row.fetched_at,
-      verification: row.verification,
-      sourceName: row.source_name ?? "出典不明",
-      sourceUrl: row.source_url,
-      locationPrecision: row.location_precision,
-      coordinates: row.location?.type === "Point" && row.location.coordinates.length === 2
-        ? [row.location.coordinates[1], row.location.coordinates[0]]
-        : null,
-    })),
+    sightings: payload.flatMap((row) => {
+      const sighting = parseDatabaseRow(row);
+      return sighting ? [sighting] : [];
+    }),
   };
 }

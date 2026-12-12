@@ -29,6 +29,7 @@ export const COMMUNITY_DISTRICTS: ReadonlyArray<{
   { regionId: "ichinoseki", name: "関が丘" },
   { regionId: "ichinoseki", name: "山目" },
   { regionId: "ichinoseki", name: "中里" },
+  { regionId: "ichinoseki", name: "狐禅寺" },
   { regionId: "ichinoseki", name: "滝沢" },
   { regionId: "ichinoseki", name: "真柴" },
   { regionId: "ichinoseki", name: "厳美" },

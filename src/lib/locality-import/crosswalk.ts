@@ -11,7 +11,7 @@ type ProvisionalLocality = Pick<
 >;
 
 function normalizeLocalityName(name: string): string {
-  return name.normalize("NFKC").replace(/[\\s　]+/g, "").trim();
+  return name.normalize("NFKC").replace(/[\s　]+/g, "").trim();
 }
 
 /**

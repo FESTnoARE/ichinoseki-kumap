@@ -24,6 +24,7 @@ test("resolves locality region only from known former-town or community prefixes
 
 test("searches by Japanese name and kana", () => {
   assert.equal(searchAddressLocalities("花泉町涌津").length, 1);
+  assert.equal(searchAddressLocalities(" 花泉町　涌津 ").length, 1);
   assert.equal(searchAddressLocalities("ハナイズミチョウユシマ")[0]?.name, "花泉町油島");
   assert.ok(searchAddressLocalities("字").length > 0);
 });

@@ -89,7 +89,9 @@ test("source freshness is derived only from explicitly configured thresholds", (
   assert.match(sourceFreshness, /add column if not exists freshness_sla_minutes integer/i);
   assert.match(sourceFreshness, /freshness_sla_minutes is null or freshness_sla_minutes between 1 and 43200/i);
   assert.match(sourceFreshness, /status = 'healthy'/i);
-  assert.match(sourceFreshness, /then 'freshness_unconfigured'/i);
+  assert.match(sourceFreshness, /drop view public\.public_source_status/i);
+  assert.match(sourceFreshness, /create view public\.public_source_status/i);
+  assert.match(sourceFreshness, /then 'freshness_unconfigured'::text/i);
   assert.match(sourceFreshness, /then 'freshness_unconfigured'::text/i);
   assert.match(sourceFreshness, /then 'stale'::text/i);
   assert.match(sourceFreshness, /else status::text/i);

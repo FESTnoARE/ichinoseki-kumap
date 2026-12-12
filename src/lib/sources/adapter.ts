@@ -85,4 +85,7 @@ export function assertSourceAdapterMayRun(sourceId: string): void {
   if (!source.ingestionEnabled) {
     throw new Error(`Ingestion is disabled for this source: ${sourceId}`);
   }
+  if (!isGlobalIngestionEnabled()) {
+    throw new Error("Global source ingestion is disabled; set SOURCE_INGESTION_ENABLED=true only after operational approval.");
+  }
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { REGION_OPTIONS, type RegionId } from "@/lib/regions";
 import { getLocalityOptions } from "@/lib/address-localities";
 import type { FeedResponse } from "@/lib/sightings/types";
+import { loadPublicFeed, type PublicFilters } from "@/lib/sightings/public-client";
 import { getSafeMapCoordinates, isMappablePrecision } from "@/lib/sightings/location-precision";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -129,6 +130,12 @@ export default function MapShell() {
     return {
       key: `${params.toString()}::${reloadToken}`,
       url: `/api/sightings?${params.toString()}`,
+      filters: {
+        region,
+        locality: locality.trim(),
+        period: period as PublicFilters["period"],
+        category: category as PublicFilters["category"],
+      },
     };
   }, [region, period, locality, category, reloadToken]);
   const loading = loadedQuery !== request.key && errorQuery !== request.key;
@@ -136,11 +143,13 @@ export default function MapShell() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(request.url, { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => {
+    const feedRequest = process.env.NEXT_PUBLIC_STATIC_SITE === "true"
+      ? loadPublicFeed(request.filters, controller.signal)
+      : fetch(request.url, { signal: controller.signal, cache: "no-store" }).then(async (response) => {
         if (!response.ok) throw new Error("feed request failed");
         return (await response.json()) as FeedResponse;
-      })
+      });
+    feedRequest
       .then((data) => {
         setFeed(data);
         setLoadedQuery(request.key);

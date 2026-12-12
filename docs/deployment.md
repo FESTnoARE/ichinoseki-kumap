@@ -30,7 +30,9 @@ Copy `.env.example` to `.env.local` for local development.
 6. After permission approval, enable only the relevant source and verify ingestion run metrics, audit events, and source status.
 7. Confirm the API returns only approved, non-withdrawn records.
 
-Without the environment variables, the API returns an honest empty feed and does not show demo or fabricated sightings. The UI and PWA remain usable.\n\n## Database migration verification\n- `npm test` includes static migration-contract checks for enum/constraint alignment, PostGIS search paths, audit/RLS setup, RPC grants, identity matching, withdrawal protection, and persistence metrics.\n- These checks do not execute SQL against PostgreSQL and are not a substitute for applying migrations to a disposable Supabase/PostGIS project.\n- Before production rollout, apply all migrations to a non-production project and run insert, update, duplicate, conflicting-identity, withdrawn-record, and audit-trigger smoke tests. Do not use real sightings or enable source ingestion for this verification.
+Without the environment variables, the API returns an honest empty feed and does not show demo or fabricated sightings. The UI and PWA remain usable.
+
+## Database migration verification\n- `npm test` includes static migration-contract checks for enum/constraint alignment, PostGIS search paths, audit/RLS setup, RPC grants, identity matching, withdrawal protection, and persistence metrics.\n- These checks do not execute SQL against PostgreSQL and are not a substitute for applying migrations to a disposable Supabase/PostGIS project.\n- Before production rollout, apply all migrations to a non-production project and run insert, update, duplicate, conflicting-identity, withdrawn-record, and audit-trigger smoke tests. Do not use real sightings or enable source ingestion for this verification.
 
 ## CI
 The GitHub Actions workflow runs:

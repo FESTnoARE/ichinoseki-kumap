@@ -33,6 +33,7 @@ export type Sighting = {
   sourceName: string;
   sourceUrl: string | null;
   locationPrecision: "exact" | "block" | "area" | "region" | "unknown";
+  coordinates: [number, number] | null;
 };
 
 export type SightingSource = {

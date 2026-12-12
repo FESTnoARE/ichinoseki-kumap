@@ -24,9 +24,13 @@ begin
     raise exception 'Invalid source identity or content hash';
   end if;
 
-  -- Serialize matching keys for this source to avoid duplicate inserts racing.
+  -- Lock both identity keys in a consistent order so concurrent refreshes
+  -- cannot race on either unique constraint (external ID or content hash).
   perform pg_advisory_xact_lock(hashtextextended(
-    v_source_id || ':' || coalesce(v_external_id, '') || ':' || v_content_hash, 0
+    v_source_id || ':external:' || coalesce(v_external_id, ''), 0
+  ));
+  perform pg_advisory_xact_lock(hashtextextended(
+    v_source_id || ':hash:' || v_content_hash, 0
   ));
 
   if v_external_id is not null then

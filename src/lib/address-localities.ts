@@ -1,4 +1,4 @@
-import { resolveRegionFromLocality, type RegionId } from "./regions.ts";
+import { COMMUNITY_DISTRICTS, resolveRegionFromLocality, type RegionId } from "./regions.ts";
 
 /**
  * Provisional address-town/aza index transcribed from the Qchizu public listing
@@ -634,6 +634,15 @@ export const LOCALITY_SEARCH_OPTIONS = Array.from(new Set([
   ...ADDRESS_LOCALITY_OPTIONS,
   ...["一関","関が丘","山目","中里","狐禅寺","滝沢","真柴","厳美","萩荘","舞川","弥栄","永井","涌津","油島","花泉","老松","日形","金沢","大原","摺沢","興田","猿沢","渋民","曽慶","千厩","小梨","奥玉","磐清水","長坂","田河津","松川","室根","川崎","藤沢"]
 ]));
+
+/** Returns address and community locality suggestions scoped to a selected region. */
+export function getLocalityOptions(regionId?: RegionId): string[] {
+  if (!regionId) return LOCALITY_SEARCH_OPTIONS;
+  return Array.from(new Set([
+    ...ADDRESS_LOCALITIES.filter((item) => item.regionId === regionId).map((item) => item.name),
+    ...COMMUNITY_DISTRICTS.filter((item) => item.regionId === regionId).map((item) => item.name),
+  ]));
+}
 
 export function searchAddressLocalities(query = "", regionId?: RegionId): AddressLocality[] {
   const normalized = query.normalize("NFKC").replace(/[\s　]+/g, "").toLocaleLowerCase("ja-JP");

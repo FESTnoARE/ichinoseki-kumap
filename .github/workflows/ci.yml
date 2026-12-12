@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run lint
+      - run: npm test
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
+      - run: npm run build
+
+  database-migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+      - name: Start local PostgreSQL and PostGIS
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start -x studio,mailpit,imgproxy,vector,logflare,supavisor; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Supabase container startup failed; retrying in $((attempt * 15)) seconds."
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "Supabase failed to start after three attempts."
+          exit 1
+      - name: Apply all migrations to a clean local database
+        run: supabase db reset
+      - name: Exercise persistence RPC, PostGIS coordinates, withdrawal, and audit trigger
+        run: psql postgresql://postgres:postgres@127.0.0.1:55432/postgres -v ON_ERROR_STOP=1 -f supabase/tests/persistence_smoke.sql

@@ -166,7 +166,7 @@ When repository secrets are absent, the workflow records a skipped check rather 
 Use `docs/source-assessment-template.md` for every source before implementing or enabling its adapter. Keep permission evidence in an access-controlled operational location; do not commit private correspondence, credentials, or personal data.
 
 The runtime permission gate requires both:
-- `reusePermission === "approved"`, based on documented permission for the intended collection, storage, publication, and redistribution; and
+- `reusePermission === "approved"` plus a complete `reuseApproval` record containing a valid approval date, reviewer, access-controlled evidence reference, and all five scopes (collection, storage, processing, publication, redistribution); and
 - `ingestionEnabled === true`, an explicit operational enablement.
 
 Setting only one cannot run an adapter. The adapter registry and runner both filter on both conditions, and persistence repeats the permission check before making a database request. Keep these changes separate: first deploy an approved-but-disabled adapter and its tests, then enable it only after staging verification and an explicit operator decision.

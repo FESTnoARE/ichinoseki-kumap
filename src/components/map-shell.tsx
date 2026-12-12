@@ -5,6 +5,7 @@ import Link from "next/link";
 import { REGION_OPTIONS, type RegionId } from "@/lib/regions";
 import { getLocalityOptions } from "@/lib/address-localities";
 import type { FeedResponse } from "@/lib/sightings/types";
+import { isMappablePrecision } from "@/lib/sightings/location-precision";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
@@ -158,13 +159,14 @@ export default function MapShell() {
   const setView = (value: "list" | "map") => savePreferences({ view: value });
 
   const mapPoints = useMemo(
-    () => (feed?.sightings ?? []).flatMap((item) => item.coordinates
+    () => (feed?.sightings ?? []).flatMap((item) => item.coordinates && isMappablePrecision(item.locationPrecision)
       ? [{
           id: item.id,
           summary: item.summary,
           locality: item.locality,
           sourceUrl: item.sourceUrl,
           coordinates: item.coordinates,
+          locationPrecision: item.locationPrecision,
         }]
       : []),
     [feed],
@@ -247,6 +249,7 @@ export default function MapShell() {
         <section className="map-panel">
           <div className="panel-heading"><div><h2>{selected.name}</h2><p>出没情報マップ</p></div><span className="map-label">MAP</span></div>
           <MapView center={selected.center} zoom={selected.zoom} points={mapPoints} />
+          {mapPoints.length > 0 && <p className="map-empty-note">円が大きいほど位置の範囲が広い概略表示です。正確な地点を示すものではありません。</p> }
           {mapPoints.length === 0 && (
             <p className="map-empty-note">
               {count > 0

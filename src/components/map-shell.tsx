@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { LOCALITY_PREFIX_OPTIONS, REGION_OPTIONS } from "@/lib/regions";
+import type { FeedResponse } from "@/lib/sightings/types";
 import { useEffect, useMemo, useState } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
@@ -18,12 +19,8 @@ const periods = [
   { id: "all", label: "すべて" },
 ];
 
-type Source = { id: string; name: string; status: "not_integrated" | "permission_pending" | "unavailable" | "stale" | "current"; lastFetchedAt: string | null; note: string };
-type Sighting = { id: string; category: string; summary: string; locality: string | null; observedAt: string | null; publishedAt: string | null; fetchedAt: string; verification: "official" | "media" | "unverified" | "corroborated"; sourceName: string; sourceUrl: string | null; locationPrecision: string };
-type FeedResponse = { sightings: Sighting[]; sources: Source[]; coverage: { complete: boolean; message: string }; message: string };
-
-const categoryLabels: Record<string, string> = { sighting: "目撃", trace: "痕跡", damage: "被害", advisory: "注意情報", other: "その他" };
-const verificationLabels: Record<string, string> = { official: "公式発表", media: "報道・公開情報", unverified: "未確認", corroborated: "複数情報で確認" };
+const categoryLabels: Record<string, string> = { sighting: "目撃", trace: "痕跡", damage: "被害", advisory: "注意情報" };
+const verificationLabels: Record<string, string> = { official: "公式発表", media: "報道・公開情報", unverified: "未確認", corroborated: "複数情報で確認", corrected: "訂正済み", withdrawn: "取り下げ" };
 const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "取得中" };
 
 function formatDate(value: string | null) {

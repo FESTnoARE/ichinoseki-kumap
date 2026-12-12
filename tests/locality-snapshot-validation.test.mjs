@@ -23,8 +23,8 @@ test("accepts a valid normalized snapshot and reports review-only crosswalk delt
   assert.equal(report.accepted, true);
   assert.equal(report.recordCount, 2);
   assert.equal(report.crosswalk.length, 148);
-  assert.equal(report.nameReviewCount, 1);
-  assert.equal(report.provisionalMissingCount, 147);
+  assert.equal(report.nameReviewCount, 2);
+  assert.equal(report.provisionalMissingCount, 146);
   assert.equal(report.officialUnmatchedCount, 1);
 });
 

@@ -156,7 +156,7 @@ export default function MapShell() {
 
   const setRegion = (value: string) => {
     const nextRegion = REGION_OPTIONS.find((item) => item.id === value);
-    const availableLocalities = nextRegion
+    const availableLocalities = nextRegion && nextRegion.id !== "all"
       ? new Set(getLocalityOptions(nextRegion.id))
       : new Set<string>();
     savePreferences({

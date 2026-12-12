@@ -21,7 +21,6 @@ test("registered adapter selection excludes unapproved or disabled sources", asy
   try {
     source.ingestionEnabled = true;
     source.reusePermission = "pending";
-  source.reuseApproval = null;
     source.reuseApproval = null;
     assert.deepEqual(getRunnableSourceAdapters(), []);
     source.reusePermission = "approved";
@@ -52,7 +51,7 @@ test("permission gate prevents an unapproved adapter from being invoked", async 
         return adapterResult;
       },
     }, async () => undefined),
-    /Ingestion is blocked until reuse permission is approved/,
+    /documented reuse approval is complete/,
   );
   assert.equal(fetched, false);
 });
@@ -190,7 +189,7 @@ test("enabled flag cannot bypass pending reuse permission", async () => {
           return adapterResult;
         },
       }, async () => undefined),
-      /reuse permission is approved/,
+      /documented reuse approval is complete/,
     );
     assert.equal(fetched, false);
   } finally {

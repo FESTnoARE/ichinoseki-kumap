@@ -15,3 +15,9 @@ test("bounds every ingestion database request and preserves an upstream abort si
   assert.match(source, /signal:\s*init\.signal\s*\?\?\s*AbortSignal\.timeout\(10_000\)/);
   assert.match(source, /cache:\s*"no-store"/);
 });
+
+test("partial ingestion does not advance the last complete success timestamp", () => {
+  const source = readFileSync(new URL("../src/lib/sources/persist.ts", import.meta.url), "utf8");
+  assert.match(source, /\.\.\.\(completeness === "complete" \? \{ last_success_at: now \} : \{\}\)/);
+  assert.match(source, /status: completeness === "complete" \? "healthy" : "stale"/);
+});

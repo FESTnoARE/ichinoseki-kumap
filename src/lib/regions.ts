@@ -102,7 +102,7 @@ export function normalizeLocality(value: string): string {
 export function resolveRegionFromLocality(value: string): RegionId | null {
   const explicit = value
     .normalize("NFKC")
-    .replace(/[\\s　]+/g, "")
+    .replace(/[\s　]+/g, "")
     .replace(/^岩手県/, "")
     .replace(/^一関市/, "");
   if (!explicit) return null;

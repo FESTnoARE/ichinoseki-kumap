@@ -23,7 +23,7 @@ const periods = [
 
 const categoryLabels: Record<string, string> = { sighting: "目撃", trace: "痕跡", damage: "被害", advisory: "注意情報" };
 const verificationLabels: Record<string, string> = { official: "公式発表", media: "報道・公開情報", unverified: "未確認", corroborated: "複数情報で確認", corrected: "訂正済み", withdrawn: "取り下げ" };
-const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "稼働中" };
+const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "稼働中", freshness_unconfigured: "鮮度基準未設定" };
 
 type Preferences = {
   region: string;

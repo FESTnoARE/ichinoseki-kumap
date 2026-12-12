@@ -72,10 +72,10 @@ test("public read migration keeps base tables private and exposes permission-fil
 });
 
 test("public API reads use only the anon key and approved projection views", () => {
-  assert.match(feedRepository, /process\\.env\\.SUPABASE_ANON_KEY/);
+  assert.ok(feedRepository.includes("process.env.SUPABASE_ANON_KEY"));
   assert.doesNotMatch(feedRepository, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.ok(feedRepository.includes("rest/v1/public_sightings"));
-  assert.match(sourceRegistry, /process\\.env\\.SUPABASE_ANON_KEY/);
+  assert.ok(sourceRegistry.includes("process.env.SUPABASE_ANON_KEY"));
   assert.doesNotMatch(sourceRegistry, /SUPABASE_SERVICE_ROLE_KEY/);
   assert.ok(sourceRegistry.includes("rest/v1/public_source_status"));
 });

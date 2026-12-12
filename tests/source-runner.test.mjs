@@ -348,3 +348,35 @@ test("global kill switch blocks a fully approved and enabled adapter", async () 
     else process.env.SOURCE_INGESTION_ENABLED = previousGlobal;
   }
 });
+
+test("global kill switch blocks injected adapter batches without invoking fetch", async () => {
+  assert.ok(source);
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  const previousGlobal = process.env.SOURCE_INGESTION_ENABLED;
+  source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
+  source.ingestionEnabled = true;
+  delete process.env.SOURCE_INGESTION_ENABLED;
+  let fetched = false;
+  try {
+    const outcomes = await runEnabledSourceAdapters(async () => undefined, {}, [{
+      sourceId: source.id,
+      async fetch() { fetched = true; return adapterResult; },
+    }]);
+    assert.deepEqual(outcomes, []);
+    assert.equal(fetched, false);
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+    if (previousGlobal === undefined) delete process.env.SOURCE_INGESTION_ENABLED;
+    else process.env.SOURCE_INGESTION_ENABLED = previousGlobal;
+  }
+});

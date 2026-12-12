@@ -27,12 +27,12 @@
 - [Data access inquiry draft (not sent)](docs/data-source-access-request.md)
 - [Deployment and environment](docs/deployment.md)
 
-## 技術構成（初期案）
-- Next.js / TypeScript
+## 技術構成
+- Next.js 16 / React 19 / TypeScript
 - Leaflet / React Leaflet
-- PostgreSQL + PostGIS（Supabase互換を想定）
-- 許諾済み情報源の定期取得
+- PostgreSQL + PostGIS（Supabase REST API）
 - PWA manifest / service worker
+- 許諾済み情報源のみ段階的にアダプターを追加
 
 ## 現在の実装状況
 - 旧8地域のマスターをUI/API/DBで共通化。

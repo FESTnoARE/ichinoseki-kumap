@@ -52,9 +52,9 @@ export function getAddressLocalityQualityReport(): LocalityQualityReport {
   addIssue(
     "invalid_metadata",
     [
-      !/^\\d{6}$/.test(ADDRESS_LOCALITY_SOURCE.municipalityCode),
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(ADDRESS_LOCALITY_SOURCE.checkedAt),
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(ADDRESS_LOCALITY_SOURCE.sourceDataUpdatedAt),
+      !/^\d{6}$/.test(ADDRESS_LOCALITY_SOURCE.municipalityCode),
+      !/^\d{4}-\d{2}-\d{2}$/.test(ADDRESS_LOCALITY_SOURCE.checkedAt),
+      !/^\d{4}-\d{2}-\d{2}$/.test(ADDRESS_LOCALITY_SOURCE.sourceDataUpdatedAt),
       ADDRESS_LOCALITY_SOURCE.recordCount !== ADDRESS_LOCALITIES.length,
     ].filter(Boolean).length,
   );

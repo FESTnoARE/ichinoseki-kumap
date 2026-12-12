@@ -60,15 +60,19 @@ test("PL/pgSQL function bodies use balanced dollar-quote delimiters", () => {
 
 test("public read migration keeps base tables private and exposes permission-filtered views only", () => {
   for (const table of ["sightings", "data_sources", "ingestion_runs", "regions", "region_aliases"]) {
-    assert.match(publicReads, new RegExp(`alter table public\\.${table} enable row level security`, "i"));
-    assert.match(publicReads, new RegExp(`public\\.${table}`, "i"));
+    assert.ok(publicReads.includes(`alter table public.${table} enable row level security`));
   }
-  assert.match(publicReads, /revoke all on table[\\s\\S]*from public, anon, authenticated/i);
-  assert.match(publicReads, /create or replace view public\\.public_sightings[\\s\\S]*s\\.region[\\s\\S]*reuse_permission = 'approved'/i);
-  assert.match(publicReads, /s\\.withdrawn_at is null[\\s\\S]*s\\.verification <> 'withdrawn'/i);
-  assert.match(publicReads, /create or replace view public\\.public_source_status[\\s\\S]*select id, status, last_success_at/i);
-  assert.match(publicReads, /grant select on public\\.public_sightings to anon, authenticated/i);
-  assert.match(publicReads, /grant select on public\\.public_source_status to anon, authenticated/i);
+  assert.ok(publicReads.includes("revoke all on table"));
+  assert.ok(publicReads.includes("from public, anon, authenticated"));
+  assert.ok(publicReads.includes("create or replace view public.public_sightings"));
+  assert.ok(publicReads.includes("s.region"));
+  assert.ok(publicReads.includes("reuse_permission = 'approved'"));
+  assert.ok(publicReads.includes("s.withdrawn_at is null"));
+  assert.ok(publicReads.includes("s.verification <> 'withdrawn'"));
+  assert.ok(publicReads.includes("create or replace view public.public_source_status"));
+  assert.ok(publicReads.includes("select id, status, last_success_at"));
+  assert.ok(publicReads.includes("grant select on public.public_sightings to anon, authenticated"));
+  assert.ok(publicReads.includes("grant select on public.public_source_status to anon, authenticated"));
 });
 
 test("public API reads use only the anon key and approved projection views", () => {

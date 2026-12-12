@@ -25,9 +25,9 @@ export const REGION_OPTIONS = [
 ] as const;
 
 /**
- * District/community names are grouped according to Ichinoseki City's
- * published regional community-building plans. They are not legal town/aza
- * address names; users may also enter a full address or former-town prefix.
+ * Community district candidates are based on Ichinoseki City's published
+ * regional community-building plans, with Kozunji added from the official
+ * community-center list. They are not legal town/aza address names.
  */
 export const COMMUNITY_DISTRICTS: ReadonlyArray<{
   regionId: RegionId;

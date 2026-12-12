@@ -10,18 +10,6 @@ const MapView = dynamic(() => import("@/components/map-view"), {
   loading: () => <div className="map-loading">地図を読み込んでいます…</div>,
 });
 
-const regions = [
-  { id: "all", name: "一関市全域", center: [38.934, 141.126] as [number, number], zoom: 10 },
-  { id: "ichinoseki", name: "一関", center: [38.934, 141.126] as [number, number], zoom: 12 },
-  { id: "hanaizumi", name: "花泉", center: [38.832, 141.176] as [number, number], zoom: 12 },
-  { id: "daito", name: "大東", center: [39.027, 141.327] as [number, number], zoom: 12 },
-  { id: "senmaya", name: "千厩", center: [38.927, 141.338] as [number, number], zoom: 12 },
-  { id: "higashiyama", name: "東山", center: [38.993, 141.249] as [number, number], zoom: 12 },
-  { id: "murone", name: "室根", center: [38.923, 141.454] as [number, number], zoom: 12 },
-  { id: "kawasaki", name: "川崎", center: [38.899, 141.281] as [number, number], zoom: 12 },
-  { id: "fujisawa", name: "藤沢", center: [38.858, 141.352] as [number, number], zoom: 12 },
-];
-
 const periods = [
   { id: "24h", label: "24時間" },
   { id: "7", label: "7日間" },

@@ -6,6 +6,7 @@ const migration = (name) => readFileSync(new URL(`../supabase/migrations/${name}
 const initial = migration("0001_initial_schema.sql");
 const audit = migration("0002_ingestion_audit.sql");
 const persistence = migration("0003_persist_sightings.sql");
+const publicReads = migration("0004_public_read_views.sql");
 
 test("database migrations define the values used by ingestion and public source health", () => {
   for (const value of ["'official'", "'media'", "'unverified'", "'corroborated'", "'corrected'", "'withdrawn'"]) {
@@ -53,4 +54,17 @@ test("PL/pgSQL function bodies use balanced dollar-quote delimiters", () => {
   assert.match(audit, /as \$\$[\s\S]*?end;\s*\$\$;/i);
   assert.match(persistence, /as \$\$[\s\S]*?end;\s*\$\$;/i);
   assert.doesNotMatch(audit, /as \$\s*\n\s*declare/i);
+});
+
+test("public read migration keeps base tables private and exposes permission-filtered views only", () => {
+  for (const table of ["sightings", "data_sources", "ingestion_runs", "regions", "region_aliases"]) {
+    assert.match(publicReads, new RegExp(`alter table public\\.${table} enable row level security`, "i"));
+    assert.match(publicReads, new RegExp(`public\\.${table}`, "i"));
+  }
+  assert.match(publicReads, /revoke all on table[\\s\\S]*from public, anon, authenticated/i);
+  assert.match(publicReads, /create or replace view public\\.public_sightings[\\s\\S]*reuse_permission = 'approved'/i);
+  assert.match(publicReads, /s\\.withdrawn_at is null[\\s\\S]*s\\.verification <> 'withdrawn'/i);
+  assert.match(publicReads, /create or replace view public\\.public_source_status[\\s\\S]*select id, status, last_success_at/i);
+  assert.match(publicReads, /grant select on public\\.public_sightings to anon, authenticated/i);
+  assert.match(publicReads, /grant select on public\\.public_source_status to anon, authenticated/i);
 });

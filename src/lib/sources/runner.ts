@@ -2,6 +2,7 @@ import {
   assertSourceAdapterMayRun,
   hasDocumentedReuseApproval,
   getRunnableSourceAdapters,
+  isGlobalIngestionEnabled,
   type AdapterResult,
   type SourceAdapter,
 } from "./adapter.ts";
@@ -69,6 +70,7 @@ export async function runEnabledSourceAdapters(
   options: AdapterRunnerOptions = {},
   adapters: readonly SourceAdapter[] = getRunnableSourceAdapters(),
 ): Promise<AdapterRunOutcome[]> {
+  if (!isGlobalIngestionEnabled()) return [];
   const enabledIds = new Set(SOURCE_REGISTRY.filter((source) => hasDocumentedReuseApproval(source.id) && source.ingestionEnabled).map((source) => source.id));
   const outcomes: AdapterRunOutcome[] = [];
   for (const adapter of adapters.filter((candidate) => enabledIds.has(candidate.sourceId))) {

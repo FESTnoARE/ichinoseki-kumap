@@ -11,6 +11,7 @@ alter table public.ingestion_runs
 create table if not exists public.sighting_audit_events (
   id uuid primary key default gen_random_uuid(),
   sighting_id uuid not null references public.sightings(id) on delete restrict,
+  source_id text not null references public.data_sources(id),
   action text not null check (action in ('created', 'updated', 'corrected', 'withdrawn')),
   previous_state jsonb,
   next_state jsonb not null,
@@ -68,7 +69,7 @@ begin
     if (old.withdrawn_at is null and new.withdrawn_at is not null)
       or (old.verification <> 'withdrawn' and new.verification = 'withdrawn') then
       event_action := 'withdrawn';
-    elsif new.verification = 'corrected'
+    elsif (new.verification = 'corrected' and old.verification is distinct from new.verification)
       or old_state is distinct from new_state then
       event_action := 'corrected';
     else
@@ -76,8 +77,8 @@ begin
     end if;
   end if;
 
-  insert into public.sighting_audit_events (sighting_id, action, previous_state, next_state)
-  values (new.id, event_action, old_state, new_state);
+  insert into public.sighting_audit_events (sighting_id, source_id, action, previous_state, next_state)
+  values (new.id, new.source_id, event_action, old_state, new_state);
 
   return new;
 end;
@@ -87,6 +88,8 @@ drop trigger if exists sightings_audit_after_write on public.sightings;
 create trigger sightings_audit_after_write
 after insert or update on public.sightings
 for each row execute function public.audit_sighting_change();
+
+revoke all on function public.audit_sighting_change() from public;
 
 comment on table public.sighting_audit_events is
   'Append-only snapshots of public-facing sighting changes; raw source payloads and reporter data are intentionally excluded.';

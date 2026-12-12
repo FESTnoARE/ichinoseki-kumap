@@ -65,8 +65,8 @@ begin
       'withdrawn_at', old.withdrawn_at
     );
 
-    if old.withdrawn_at is null and new.withdrawn_at is not null
-      or new.verification = 'withdrawn' then
+    if (old.withdrawn_at is null and new.withdrawn_at is not null)
+      or (old.verification <> 'withdrawn' and new.verification = 'withdrawn') then
       event_action := 'withdrawn';
     elsif new.verification = 'corrected'
       or old_state is distinct from new_state then

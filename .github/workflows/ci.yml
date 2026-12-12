@@ -28,7 +28,18 @@ jobs:
         with:
           version: 3.6.0
       - name: Start local PostgreSQL and PostGIS
-        run: supabase start -x studio,mailpit,imgproxy,vector,logflare,supavisor
+        run: |
+          for attempt in 1 2 3; do
+            if supabase start -x studio,mailpit,imgproxy,vector,logflare,supavisor; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Supabase container startup failed; retrying in $((attempt * 15)) seconds."
+              sleep $((attempt * 15))
+            fi
+          done
+          echo "Supabase failed to start after three attempts."
+          exit 1
       - name: Apply all migrations to a clean local database
         run: supabase db reset
       - name: Exercise persistence RPC, PostGIS coordinates, withdrawal, and audit trigger

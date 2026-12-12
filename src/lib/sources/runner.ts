@@ -4,6 +4,7 @@ import {
   type AdapterResult,
   type SourceAdapter,
 } from "./adapter.ts";
+import { SOURCE_REGISTRY } from "./registry.ts";
 
 export type PersistAdapterResult = (
   sourceId: string,
@@ -67,7 +68,7 @@ export async function runEnabledSourceAdapters(
   options: AdapterRunnerOptions = {},
   adapters: readonly SourceAdapter[] = getRunnableSourceAdapters(),
 ): Promise<AdapterRunOutcome[]> {
-  const enabledIds = new Set(getRunnableSourceAdapters().map((adapter) => adapter.sourceId));
+  const enabledIds = new Set(SOURCE_REGISTRY.filter((source) => source.ingestionEnabled).map((source) => source.id));
   const outcomes: AdapterRunOutcome[] = [];
   for (const adapter of adapters.filter((candidate) => enabledIds.has(candidate.sourceId))) {
     outcomes.push(await runSourceAdapter(adapter, persist, options));

@@ -51,8 +51,6 @@ export async function querySightings(filters: SightingQuery): Promise<{
 
   const params = new URLSearchParams({
     select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,location,source_name",
-    withdrawn_at: "is.null",
-    verification: "neq.withdrawn",
     order: "observed_at.desc.nullslast",
     limit: "100",
   });

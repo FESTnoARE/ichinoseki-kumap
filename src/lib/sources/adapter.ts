@@ -1,4 +1,5 @@
 import type { SightingCategory, SightingVerification } from "../sightings/types.ts";
+import type { RegionId } from "../regions.ts";
 import { SOURCE_REGISTRY } from "./registry.ts";
 
 export type AdapterLocation = {
@@ -10,6 +11,7 @@ export type AdapterLocation = {
 export type AdapterRecord = {
   externalId: string | null;
   category: SightingCategory;
+  region: RegionId;
   summary: string;
   locality: string | null;
   observedAt: string | null;

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { REGION_OPTIONS, type RegionId } from "@/lib/regions";
 import { getLocalityOptions } from "@/lib/address-localities";
 import type { FeedResponse } from "@/lib/sightings/types";
-import { getSafeMapCoordinates } from "@/lib/sightings/location-precision";
+import { getSafeMapCoordinates, isMappablePrecision } from "@/lib/sightings/location-precision";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
@@ -160,17 +160,17 @@ export default function MapShell() {
 
   const mapPoints = useMemo(
     () => (feed?.sightings ?? []).flatMap((item) => {
+      if (!isMappablePrecision(item.locationPrecision)) return [];
       const coordinates = getSafeMapCoordinates(item.coordinates, item.locationPrecision);
-      return coordinates
-      ? [{
-          id: item.id,
-          summary: item.summary,
-          locality: item.locality,
-          sourceUrl: item.sourceUrl,
-          coordinates,
-          locationPrecision: item.locationPrecision,
-        }]
-      : [];
+      if (!coordinates) return [];
+      return [{
+        id: item.id,
+        summary: item.summary,
+        locality: item.locality,
+        sourceUrl: item.sourceUrl,
+        coordinates,
+        locationPrecision: item.locationPrecision,
+      }];
     }),
     [feed],
   );

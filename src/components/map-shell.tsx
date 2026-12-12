@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
   ssr: false,
@@ -20,11 +20,88 @@ const regions = [
   { id: "fujisawa", name: "藤沢", center: [38.858, 141.352] as [number, number], zoom: 12 },
 ];
 
+const periods = [
+  { id: "24h", label: "24時間" },
+  { id: "7", label: "7日間" },
+  { id: "30", label: "30日間" },
+  { id: "90", label: "90日間" },
+  { id: "all", label: "すべて" },
+];
+
+type Source = { id: string; name: string; status: "not_integrated" | "permission_pending" | "unavailable" | "stale" | "current"; lastFetchedAt: string | null; note: string };
+type Sighting = { id: string; category: string; summary: string; locality: string | null; observedAt: string | null; publishedAt: string | null; fetchedAt: string; verification: "official" | "media" | "unverified" | "corroborated"; sourceName: string; sourceUrl: string | null; locationPrecision: string };
+type FeedResponse = { sightings: Sighting[]; sources: Source[]; coverage: { complete: boolean; message: string }; message: string };
+
+const categoryLabels: Record<string, string> = { sighting: "目撃", trace: "痕跡", damage: "被害", advisory: "注意情報", other: "その他" };
+const verificationLabels: Record<string, string> = { official: "公式発表", media: "報道・公開情報", unverified: "未確認", corroborated: "複数情報で確認" };
+const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "取得中" };
+
+function formatDate(value: string | null) {
+  if (!value) return "不明";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "不明";
+  return new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
 export default function MapShell() {
   const [region, setRegion] = useState("all");
-  const [period, setPeriod] = useState("30");
-  const [showList, setShowList] = useState(false);
+  const [period, setPeriod] = useState("7");
+  const [locality, setLocality] = useState("");
+  const [category, setCategory] = useState("all");
+  const [view, setView] = useState<"list" | "map">("list");
+  const [feed, setFeed] = useState<FeedResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const selected = useMemo(() => regions.find((item) => item.id === region) ?? regions[0], [region]);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("kumap-preferences");
+      if (saved) {
+        const parsed = JSON.parse(saved) as { region?: string; period?: string; locality?: string; category?: string; view?: "list" | "map" };
+        if (parsed.region && regions.some((item) => item.id === parsed.region)) setRegion(parsed.region);
+        if (parsed.period && periods.some((item) => item.id === parsed.period)) setPeriod(parsed.period);
+        if (typeof parsed.locality === "string") setLocality(parsed.locality);
+        if (parsed.category) setCategory(parsed.category);
+        if (parsed.view === "list" || parsed.view === "map") setView(parsed.view);
+      }
+    } catch {
+      window.localStorage.removeItem("kumap-preferences");
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("kumap-preferences", JSON.stringify({ region, period, locality, category, view }));
+    } catch {
+      // Browsing remains available when local storage is disabled.
+    }
+  }, [region, period, locality, category, view]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ region, period, category });
+    if (locality.trim()) params.set("locality", locality.trim());
+    setLoading(true);
+    setLoadError(false);
+    fetch(`/api/sightings?${params.toString()}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("feed request failed");
+        return (await response.json()) as FeedResponse;
+      })
+      .then((data) => setFeed(data))
+      .catch((error: unknown) => {
+        if (error instanceof Error && error.name === "AbortError") return;
+        setLoadError(true);
+        setFeed(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [region, period, locality, category]);
+
+  const count = feed?.sightings.length ?? 0;
 
   return (
     <main className="app-shell">
@@ -33,86 +110,115 @@ export default function MapShell() {
           <span className="brand-mark" aria-hidden="true">熊</span>
           <span><strong>一関くまマップ</strong><small>ICHINOSEKI BEAR WATCH</small></span>
         </a>
-        <div className="topbar-meta"><span className="live-dot" />情報源の接続準備中</div>
+        <a className="topbar-source-link" href="#sources">情報源の状況 <span aria-hidden="true">↓</span></a>
       </header>
 
       <section className="intro">
         <div>
-          <p className="eyebrow">LOCAL SAFETY MAP</p>
-          <h1>地域のクマ情報を、<br className="mobile-break" />ひと目で確認。</h1>
-          <p className="intro-copy">一関市内の出没情報を地域ごとに確認できるマップです。</p>
+          <p className="eyebrow">LOCAL BEAR INFORMATION</p>
+          <h1>地域のクマ情報を、<br className="mobile-break" />すぐ確認。</h1>
+          <p className="intro-copy">見たい地域の新しい情報を、一覧から手早く確認できます。</p>
         </div>
         <a className="official-link" href="https://www.city.ichinoseki.iwate.jp/archive/contents-119728" target="_blank" rel="noreferrer">
           <span>市の公式情報</span><b aria-hidden="true">↗</b>
         </a>
       </section>
 
-      <section className="filter-bar" aria-label="表示条件">
-        <label className="filter-control">
-          <span>表示する地域</span>
-          <select value={region} onChange={(event) => setRegion(event.target.value)}>
-            {regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
-        <label className="filter-control period-control">
-          <span>期間</span>
-          <select value={period} onChange={(event) => setPeriod(event.target.value)}>
-            <option value="7">過去7日間</option>
-            <option value="30">過去30日間</option>
-            <option value="90">過去90日間</option>
-            <option value="all">すべて</option>
-          </select>
-        </label>
-        <button className={showList ? "view-toggle active" : "view-toggle"} onClick={() => setShowList(!showList)}>
-          {showList ? "地図を表示" : "一覧について"}
-        </button>
-      </section>
-
-      <section className="status-strip" aria-live="polite">
-        <span className="status-icon">i</span>
-        <p><strong>自動取得の準備中です</strong> — 現在、公式情報源との連携方法を確認しています。データが未接続のため、出没情報はまだ表示していません。</p>
-      </section>
-
-      <section className="content-grid">
-        <div className="map-panel">
-          <div className="panel-heading">
-            <div><h2>{selected.name}</h2><p>出没情報マップ</p></div>
-            <span className="map-label">MAP</span>
-          </div>
-          <MapView center={selected.center} zoom={selected.zoom} />
-          <div className="map-legend">
-            <span><i className="legend-dot sighting" />公式確認情報</span>
-            <span><i className="legend-dot approximate" />概略位置</span>
-            <span className="legend-note">※情報連携後に表示</span>
-          </div>
+      <section className="filter-panel" aria-label="情報の絞り込み">
+        <div className="filter-row">
+          <label className="filter-control region-control">
+            <span>地域</span>
+            <select value={region} onChange={(event) => setRegion(event.target.value)}>
+              {regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          <label className="filter-control locality-control">
+            <span>地区・町名</span>
+            <input value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目、花泉町…" aria-label="地区・町名で絞り込む" />
+          </label>
+          <label className="filter-control category-control">
+            <span>情報の種類</span>
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="all">すべて</option>
+              <option value="sighting">目撃</option>
+              <option value="trace">痕跡</option>
+              <option value="damage">被害</option>
+              <option value="advisory">注意情報</option>
+            </select>
+          </label>
         </div>
-
-        <aside className="side-panel">
-          <div className="side-heading"><h2>出没情報</h2><span className="count">— 件</span></div>
-          {showList ? (
-            <div className="empty-state">
-              <span className="empty-icon">≡</span>
-              <strong>情報一覧はまだありません</strong>
-              <p>公式情報源との接続が完了すると、ここに新しい情報から表示されます。</p>
-            </div>
-          ) : (
-            <div className="empty-state">
-              <span className="empty-icon">⌖</span>
-              <strong>表示できる情報はありません</strong>
-              <p>現在はデータ取得機能を準備しています。情報がないことを示すものではありません。</p>
-            </div>
-          )}
-          <div className="source-card">
-            <span className="source-kicker">DATA SOURCE</span>
-            <strong>一関市・岩手県の公式情報</strong>
-            <p>出典と更新時刻を明記し、確認できた情報のみ掲載します。</p>
+        <div className="period-row" aria-label="表示期間">
+          <span className="period-label">期間</span>
+          <div className="period-options">
+            {periods.map((item) => (
+              <button key={item.id} type="button" className={period === item.id ? "period-chip selected" : "period-chip"} aria-pressed={period === item.id} onClick={() => setPeriod(item.id)}>{item.label}</button>
+            ))}
           </div>
-        </aside>
+          <button type="button" className="view-toggle" onClick={() => setView(view === "list" ? "map" : "list")} aria-label={view === "list" ? "地図を表示" : "一覧を表示"}>
+            <span aria-hidden="true">{view === "list" ? "⌖" : "☷"}</span>{view === "list" ? "地図で見る" : "一覧で見る"}
+          </button>
+        </div>
+      </section>
+
+      <section className="feed-heading">
+        <div><p className="eyebrow">LATEST UPDATES</p><h2>{selected.name}の情報</h2></div>
+        <div className="feed-count"><strong>{loading ? "…" : loadError ? "—" : count}</strong><span>件</span></div>
+      </section>
+
+      {loadError ? (
+        <section className="empty-state error-state" role="alert">
+          <span className="empty-icon">!</span><strong>情報を読み込めませんでした</strong>
+          <p>通信状態を確認して、もう一度お試しください。情報源の状態は下部からも確認できます。</p>
+          <button type="button" className="retry-button" onClick={() => setRegion((current) => current)}>再読み込み</button>
+        </section>
+      ) : loading ? (
+        <section className="loading-state" aria-live="polite">情報を確認しています…</section>
+      ) : view === "map" ? (
+        <section className="map-panel">
+          <div className="panel-heading"><div><h2>{selected.name}</h2><p>出没情報マップ</p></div><span className="map-label">MAP</span></div>
+          <MapView center={selected.center} zoom={selected.zoom} />
+          <p className="map-empty-note">現在、地図に表示できる情報はありません。情報源の未連携・取得状況をご確認ください。</p>
+        </section>
+      ) : count > 0 ? (
+        <section className="sighting-list" aria-label="出没情報一覧">
+          {feed?.sightings.map((item) => (
+            <article className="sighting-card" key={item.id}>
+              <div className="sighting-card-top"><span className={`category-tag category-${item.category}`}>{categoryLabels[item.category] ?? "その他"}</span><span className={`verification-tag verification-${item.verification}`}>{verificationLabels[item.verification] ?? "確認状態不明"}</span></div>
+              <h3>{item.summary}</h3>
+              <p className="sighting-locality">{item.locality ?? "場所の詳細は不明"}</p>
+              <div className="sighting-meta"><span>発生日：{formatDate(item.observedAt)}</span><span>出典：{item.sourceName}</span></div>
+              {item.sourceUrl && <a className="record-source-link" href={item.sourceUrl} target="_blank" rel="noreferrer">元の情報を確認 ↗</a>}
+            </article>
+          ))}
+        </section>
+      ) : (
+        <section className="empty-state" aria-live="polite">
+          <span className="empty-icon">⌕</span>
+          <strong>{locality.trim() ? "この条件に一致する掲載情報はありません" : "表示できる出没情報はまだありません"}</strong>
+          <p>{feed?.coverage.message ?? "情報源の収録範囲を確認してください。情報がないことは安全を意味しません。"}</p>
+          <a className="empty-official-link" href="https://www.pref.iwate.jp/kurashikankyou/shizen/yasei/1049881/1096154.html" target="_blank" rel="noreferrer">岩手県の公式情報を確認 ↗</a>
+        </section>
+      )}
+
+      <section className="coverage-note">
+        <span className="coverage-icon">i</span>
+        <p><strong>情報の見方</strong>　掲載情報がない場合も、クマがいない・安全であることを意味しません。情報源によって公開までの時間や収録範囲が異なります。</p>
+      </section>
+
+      <section className="sources-section" id="sources">
+        <div className="sources-heading"><div><p className="eyebrow">DATA SOURCES</p><h2>情報源の状況</h2></div><span>取得・利用条件を確認して順次連携します</span></div>
+        {feed?.sources.map((source) => (
+          <div className="source-row" key={source.id}>
+            <div className="source-main"><strong>{source.name}</strong><p>{source.note}</p></div>
+            <span className={`source-status status-${source.status}`}>{sourceStatusLabels[source.status] ?? "未確認"}</span>
+          </div>
+        ))}
+        {!feed && <p className="source-unavailable">情報源の状態を取得できません。</p>}
       </section>
 
       <section className="notice-card">
         <span className="notice-symbol">!</span>
-        <div><strong>安全に関する重要なお知らせ</strong><p>この地図は情報確認を補助するものです。掲載されていない場所でもクマが出没する可能性があります。緊急時は警察（110番）へ、人身被害が発生した場合は消防（119番）へ通報してください。</p></div>
+        <div><strong>安全に関する重要なお知らせ</strong><p>このアプリは情報確認を補助するものです。クマを見かけても近づかず、刺激しないでください。差し迫った危険は警察（110番）、けが・救急は消防（119番）へ通報してください。</p></div>
       </section>
 
       <footer className="footer">

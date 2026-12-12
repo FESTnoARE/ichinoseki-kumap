@@ -38,7 +38,7 @@ test("rejects insecure or off-origin URLs and invalid coordinates", () => {
       validRecord({ sourceUrl: "http://www.city.ichinoseki.iwate.jp/example" }),
       validRecord({ sourceUrl: "https://example.com/report" }),
       validRecord({ location: { latitude: 100, longitude: 141, precision: "exact" } }),
-      validRecord({ summary: "不正\\u0000テキスト" }),
+      validRecord({ summary: "不正\u0000テキスト" }),
     ],
     warnings: [],
   });

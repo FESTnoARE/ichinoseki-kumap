@@ -160,3 +160,15 @@ GitHub Actions scheduled workflows run from the repository's default branch. Unt
 A failed workflow is a monitoring signal, not a guaranteed page or message. Configure GitHub Actions failure notifications for the responsible operators, or connect an approved alert destination before production launch. The monitor is intentionally read-only and does not retry ingestion, alter source status, or enable any adapter.
 
 When repository secrets are absent, the workflow records a skipped check rather than generating a misleading failure. Configure secrets before relying on monitoring. The current registry has all ingestion adapters disabled; the monitor can validate database connectivity and source-state reporting, but it cannot prove that external feeds are being collected.
+
+## 4.1 Source onboarding approval record
+
+Use `docs/source-assessment-template.md` for every source before implementing or enabling its adapter. Keep permission evidence in an access-controlled operational location; do not commit private correspondence, credentials, or personal data.
+
+The runtime permission gate requires both:
+- `reusePermission === "approved"`, based on documented permission for the intended collection, storage, publication, and redistribution; and
+- `ingestionEnabled === true`, an explicit operational enablement.
+
+Setting only one cannot run an adapter. The adapter registry and runner both filter on both conditions, and persistence repeats the permission check before making a database request. Keep these changes separate: first deploy an approved-but-disabled adapter and its tests, then enable it only after staging verification and an explicit operator decision.
+
+For permission changes or expiry, disable ingestion first, remove or suspend the adapter registration as appropriate, and review already published records and retention obligations. Do not assume that permission to view a source implies permission to republish its contents.

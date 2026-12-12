@@ -3,7 +3,7 @@ import type { SightingSource } from "@/lib/sightings/types";
 export type SourceDefinition = SightingSource & {
   canonicalUrl: string | null;
   reusePermission: "pending" | "restricted_personal_use_only" | "not_assessed" | "not_implemented";
-  ingestionEnabled: false;
+  ingestionEnabled: boolean;
 };
 
 export const SOURCE_REGISTRY: readonly SourceDefinition[] = [

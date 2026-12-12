@@ -20,12 +20,14 @@ test("normalizes community suffixes for autocomplete values", () => {
   assert.equal(normalizeLocality("一関地域"), "一関");
 });
 
-test("resolves former-town and community district prefixes", () => {
+test("resolves explicit former-town prefixes and suffixed community district labels", () => {
   assert.equal(resolveRegionFromLocality("一関市大東町摺沢"), "daito");
   assert.equal(resolveRegionFromLocality("藤沢町黄海"), "fujisawa");
   assert.equal(resolveRegionFromLocality("東山町長坂"), "higashiyama");
   assert.equal(resolveRegionFromLocality("山目地区"), "ichinoseki");
-  assert.equal(resolveRegionFromLocality("油島"), "hanaizumi");
+  assert.equal(resolveRegionFromLocality("山目"), null);
+  assert.equal(resolveRegionFromLocality("油島"), null);
+  assert.equal(resolveRegionFromLocality("花泉町油島"), "hanaizumi");
   assert.equal(resolveRegionFromLocality("狐禅寺"), "ichinoseki");
 });
 

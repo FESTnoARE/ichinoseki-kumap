@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLocality, REGION_OPTIONS, resolveRegionFromLocality } from "@/lib/regions";
+import { SIGHTING_CATEGORIES } from "@/lib/sightings/types";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ const sources = [
 ] as const;
 
 const VALID_PERIODS = new Set(["24h", "7", "30", "90", "all"]);
-const VALID_CATEGORIES = new Set(["all", "sighting", "trace", "damage", "advisory"]);
+const VALID_CATEGORIES = new Set(["all", ...SIGHTING_CATEGORIES]);
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);

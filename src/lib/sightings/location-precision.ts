@@ -17,7 +17,7 @@ const MARKER_RADII: Record<MappablePrecision, number> = {
 };
 
 export function isMappablePrecision(value: Sighting["locationPrecision"]): value is MappablePrecision {
-  return value !== "unknown";
+  return value === "exact" || value === "block" || value === "area" || value === "region";
 }
 
 export function getLocationPrecisionLabel(value: MappablePrecision): string {

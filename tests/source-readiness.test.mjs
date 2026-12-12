@@ -106,3 +106,32 @@ test("readiness report marks a fully approved, enabled, registered adapter ready
     source.ingestionEnabled = previousEnabled;
   }
 });
+
+test("readiness report surfaces the global kill switch even for a ready source", () => {
+  const source = SOURCE_REGISTRY.find((item) => item.id === "ichinoseki-city");
+  assert.ok(source);
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  const previousEnabled = source.ingestionEnabled;
+  const previousGlobal = process.env.SOURCE_INGESTION_ENABLED;
+  source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "test reviewer",
+    evidenceRef: "internal://permission-record",
+    scope: ["collection", "storage", "processing", "publication", "redistribution"],
+  };
+  source.ingestionEnabled = true;
+  delete process.env.SOURCE_INGESTION_ENABLED;
+  try {
+    const item = getSourceReadinessReport([{ sourceId: source.id }]).find((entry) => entry.sourceId === source.id);
+    assert.equal(item?.reason, "global_ingestion_disabled");
+    assert.equal(item?.ready, false);
+  } finally {
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+    source.ingestionEnabled = previousEnabled;
+    if (previousGlobal === undefined) delete process.env.SOURCE_INGESTION_ENABLED;
+    else process.env.SOURCE_INGESTION_ENABLED = previousGlobal;
+  }
+});

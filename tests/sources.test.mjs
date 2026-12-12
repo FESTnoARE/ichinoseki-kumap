@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { SOURCE_REGISTRY, getPublicSourceStatuses } from "../src/lib/sources/registry.ts";
-import { SOURCE_ADAPTERS, assertSourceAdapterMayRun, getRunnableSourceAdapters } from "../src/lib/sources/adapter.ts";
+import { SOURCE_ADAPTERS, assertSourceAdapterMayRun, getRunnableSourceAdapters, isGlobalIngestionEnabled } from "../src/lib/sources/adapter.ts";
 
 test("all external source ingestion remains disabled until permission is confirmed", () => {
   assert.ok(SOURCE_REGISTRY.length > 0);
@@ -41,4 +41,20 @@ test("public source status does not expose ingestion controls", () => {
   assert.equal(statuses.length, SOURCE_REGISTRY.length);
   assert.ok(statuses.every((source) => !("ingestionEnabled" in source)));
   assert.ok(statuses.every((source) => !("reusePermission" in source)));
+});
+
+test("global ingestion switch is enabled only by the exact string true", () => {
+  const previous = process.env.SOURCE_INGESTION_ENABLED;
+  try {
+    for (const value of [undefined, "", "false", "1", "TRUE", "yes"]) {
+      if (value === undefined) delete process.env.SOURCE_INGESTION_ENABLED;
+      else process.env.SOURCE_INGESTION_ENABLED = value;
+      assert.equal(isGlobalIngestionEnabled(), false, String(value));
+    }
+    process.env.SOURCE_INGESTION_ENABLED = "true";
+    assert.equal(isGlobalIngestionEnabled(), true);
+  } finally {
+    if (previous === undefined) delete process.env.SOURCE_INGESTION_ENABLED;
+    else process.env.SOURCE_INGESTION_ENABLED = previous;
+  }
 });

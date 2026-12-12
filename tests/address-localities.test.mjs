@@ -19,6 +19,8 @@ test("resolves locality region only from known former-town or community prefixes
   assert.equal(ADDRESS_LOCALITIES.find((item) => item.name === "大東町摺沢")?.regionId, "daito");
   assert.equal(ADDRESS_LOCALITIES.find((item) => item.name === "千厩町小梨")?.regionId, "senmaya");
   assert.equal(ADDRESS_LOCALITIES.find((item) => item.name === "字相去")?.regionId, null);
+  assert.equal(ADDRESS_LOCALITIES.find((item) => item.name === "狐禅寺")?.regionId, null);
+  assert.equal(ADDRESS_LOCALITIES.find((item) => item.name === "金沢")?.regionId, null);
   assert.equal(ADDRESS_LOCALITIES.find((item) => item.name === "平泉")?.regionId, null);
 });
 

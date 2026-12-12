@@ -18,7 +18,10 @@ jobs:
       - run: npm test
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
-      - run: npm run build
+      - name: Build current runtime
+        run: npm run build
+      - name: Verify GitHub Pages static export
+        run: npm run build:pages
 
   database-migrations:
     runs-on: ubuntu-latest

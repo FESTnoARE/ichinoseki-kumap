@@ -16,19 +16,52 @@ export const REGION_OPTIONS = [
   ...REGIONS,
 ] as const;
 
-export const LOCALITY_PREFIX_OPTIONS = [
-  "一関地域",
-  "花泉町",
-  "大東町",
-  "千厩町",
-  "東山町",
-  "室根町",
-  "川崎町",
-  "藤沢町",
+/**
+ * District/community names are grouped according to Ichinoseki City's
+ * published regional community-building plans. They are not legal town/aza
+ * address names; users may also enter a full address or former-town prefix.
+ */
+export const COMMUNITY_DISTRICTS: ReadonlyArray<{
+  regionId: RegionId;
+  name: string;
+}> = [
+  { regionId: "ichinoseki", name: "一関" },
+  { regionId: "ichinoseki", name: "関が丘" },
+  { regionId: "ichinoseki", name: "山目" },
+  { regionId: "ichinoseki", name: "中里" },
+  { regionId: "ichinoseki", name: "滝沢" },
+  { regionId: "ichinoseki", name: "真柴" },
+  { regionId: "ichinoseki", name: "厳美" },
+  { regionId: "ichinoseki", name: "萩荘" },
+  { regionId: "ichinoseki", name: "舞川" },
+  { regionId: "ichinoseki", name: "弥栄" },
+  { regionId: "hanaizumi", name: "永井" },
+  { regionId: "hanaizumi", name: "涌津" },
+  { regionId: "hanaizumi", name: "油島" },
+  { regionId: "hanaizumi", name: "花泉" },
+  { regionId: "hanaizumi", name: "老松" },
+  { regionId: "hanaizumi", name: "日形" },
+  { regionId: "hanaizumi", name: "金沢" },
+  { regionId: "daito", name: "大原" },
+  { regionId: "daito", name: "摺沢" },
+  { regionId: "daito", name: "興田" },
+  { regionId: "daito", name: "猿沢" },
+  { regionId: "daito", name: "渋民" },
+  { regionId: "daito", name: "曽慶" },
+  { regionId: "senmaya", name: "千厩" },
+  { regionId: "senmaya", name: "小梨" },
+  { regionId: "senmaya", name: "奥玉" },
+  { regionId: "senmaya", name: "磐清水" },
+  { regionId: "higashiyama", name: "長坂" },
+  { regionId: "higashiyama", name: "田河津" },
+  { regionId: "higashiyama", name: "松川" },
+  { regionId: "murone", name: "室根" },
+  { regionId: "kawasaki", name: "川崎" },
+  { regionId: "fujisawa", name: "藤沢" },
 ] as const;
 
-const REGION_PREFIXES: ReadonlyArray<{ regionId: RegionId; prefixes: readonly string[] }> = [
-  { regionId: "ichinoseki", prefixes: ["一関地域", "一関"] },
+const FORMER_TOWN_PREFIXES: ReadonlyArray<{ regionId: RegionId; prefixes: readonly string[] }> = [
+  { regionId: "ichinoseki", prefixes: ["一関"] },
   { regionId: "hanaizumi", prefixes: ["花泉町", "花泉"] },
   { regionId: "daito", prefixes: ["大東町", "大東"] },
   { regionId: "senmaya", prefixes: ["千厩町", "千厩"] },
@@ -38,19 +71,31 @@ const REGION_PREFIXES: ReadonlyArray<{ regionId: RegionId; prefixes: readonly st
   { regionId: "fujisawa", prefixes: ["藤沢町", "藤沢"] },
 ];
 
+const COMMUNITY_PREFIXES = COMMUNITY_DISTRICTS.map(({ regionId, name }) => ({
+  regionId,
+  prefixes: [name],
+}));
+
+const REGION_PREFIXES = [...FORMER_TOWN_PREFIXES, ...COMMUNITY_PREFIXES];
+
+export const LOCALITY_PREFIX_OPTIONS = Array.from(new Set([
+  ...FORMER_TOWN_PREFIXES.flatMap(({ prefixes }) => prefixes),
+  ...COMMUNITY_DISTRICTS.map(({ name }) => name),
+]));
+
 export function normalizeLocality(value: string): string {
   return value
     .normalize("NFKC")
-    .replace(/[\s　]+/g, "")
+    .replace(/[\\s　]+/g, "")
     .replace(/^岩手県/, "")
     .replace(/^一関市/, "")
+    .replace(/(?:地区|地域)$/, "")
     .trim();
 }
 
 /**
- * Resolves only explicit old-region / former-town prefixes.
- * Unprefixed town names are intentionally left unresolved until the
- * municipality's detailed locality-to-region crosswalk is verified.
+ * Resolves known former-town prefixes and published community-district names.
+ * Unknown/unprefixed localities remain unresolved rather than being guessed.
  */
 export function resolveRegionFromLocality(value: string): RegionId | null {
   const normalized = normalizeLocality(value);

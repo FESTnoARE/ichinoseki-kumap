@@ -27,6 +27,7 @@
 - [Locality master](docs/locality-master.md)
 - [Data access inquiry draft (not sent)](docs/data-source-access-request.md)
 - [Deployment and environment](docs/deployment.md)
+- [Production rollout runbook](docs/production-runbook.md)
 
 ## 技術構成
 - Next.js 16 / React 19 / TypeScript

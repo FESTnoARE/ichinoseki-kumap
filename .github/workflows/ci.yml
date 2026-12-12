@@ -32,4 +32,4 @@ jobs:
       - name: Apply all migrations to a clean local database
         run: supabase db reset
       - name: Exercise persistence RPC, PostGIS coordinates, withdrawal, and audit trigger
-        run: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v ON_ERROR_STOP=1 -f supabase/tests/persistence_smoke.sql
+        run: psql postgresql://postgres:postgres@127.0.0.1:55432/postgres -v ON_ERROR_STOP=1 -f supabase/tests/persistence_smoke.sql

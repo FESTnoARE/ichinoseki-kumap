@@ -77,7 +77,7 @@ citizen submission:
 ## Stack
 Next.js App Router + TypeScript / Leaflet / PostgreSQL + PostGIS / 許諾済み情報源の定期ジョブ / PWA manifest + service worker (Web Pushなし)。
 
-## Implemented foundation (2026-12-12)\n- 旧8地域マスターと、公式の地域づくり計画を基本にした地区候補34件を実装。狐禅寺は市公式の市民センター一覧を根拠に候補へ追加。\n- 旧町名・地区名の正規化と地域判定、APIフィルター検証を実装。未知の地名は推測で分類しない。\n- 地区候補は住所上の正式な町字マスターとは別物。正式町字はデジタル庁ABRの自治体確認済みデータを別途取り込む。2027年1月下旬のCSV形式変更を控え、現時点では取込パーサーを固定しない。\n- 出没カテゴリ・確認状態・位置精度の型とDBスキーマを定義。\n- 情報源レジストリ、再利用許諾ゲート、fail-closedなアダプター契約を実装。すべてのアダプターは無効で、自動取得なし。\n- 地域判定と情報源許諾ゲートの単体テストをCIで実行。\n\n## Delivery stages
+## Implemented foundation (2026-12-12)\n- 旧8地域マスターと、公式の地域づくり計画を基本にした地区候補34件を実装。狐禅寺は市公式の市民センター一覧を根拠に候補へ追加。\n- 旧町名・地区名の正規化と地域判定、APIフィルター検証を実装。未知の地名は推測で分類しない。\n- 地区候補とは別に、一関市の町字・字名148件（名称・読み仮名）をABR加工ミラーから暫定収録。正式ABRデータの町字ID・属性・CSVは未取得のため、地域対応が不明な地名は未割当とする。2027年1月下旬のCSV形式変更後に公式データと照合する。\n- 出没カテゴリ・確認状態・位置精度の型とDBスキーマを定義。\n- 情報源レジストリ、再利用許諾ゲート、fail-closedなアダプター契約を実装。すべてのアダプターは無効で、自動取得なし。\n- 地域判定と情報源許諾ゲートの単体テストをCIで実行。\n\n## Delivery stages
 1. PWA shell and regional feed-first UX.
 2. Region/locality master, feed API, source-health contract, DB model.
 3. 許諾済み公式情報源アダプターを一つずつ実装。

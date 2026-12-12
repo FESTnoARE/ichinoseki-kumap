@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import ServiceWorkerRegistration from "@/components/service-worker-registration";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
   description: "一関市のクマ出没情報を地域別に確認できる地図",
   applicationName: "一関くまマップ",
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg", apple: "/icon.svg" },
   appleWebApp: { capable: true, title: "くまマップ", statusBarStyle: "default" },
 };
 
@@ -19,7 +21,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="ja">
-      <body>{children}</body>
+      <body>
+        <ServiceWorkerRegistration />
+        {children}
+      </body>
     </html>
   );
 }

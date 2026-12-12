@@ -41,7 +41,7 @@ const REGION_PREFIXES: ReadonlyArray<{ regionId: RegionId; prefixes: readonly st
 export function normalizeLocality(value: string): string {
   return value
     .normalize("NFKC")
-    .replace(/[\\s　]+/g, "")
+    .replace(/[\s　]+/g, "")
     .replace(/^岩手県/, "")
     .replace(/^一関市/, "")
     .trim();

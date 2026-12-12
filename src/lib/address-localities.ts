@@ -15,6 +15,8 @@ export const ADDRESS_LOCALITY_SOURCE = {
   municipalityCode: "032093",
   recordCount: 148,
   status: "provisional_mirror" as const,
+  license: "PDL1.0 applies to the underlying Digital Agency ABR content; attribution and processing notice are required.",
+  processingNotice: "Names and kana were transcribed from the Qchizu ABR-derived listing for search; region IDs are inferred only from known former-town/community prefixes and may remain null.",
 } as const;
 
 const RAW_ADDRESS_LOCALITIES = [

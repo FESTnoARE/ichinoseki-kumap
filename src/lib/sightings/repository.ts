@@ -23,7 +23,7 @@ type DatabaseRow = {
 };
 
 export function buildPeriodFilter(periodStart: string): string {
-  return `(observed_at.gte.${periodStart},and(observed_at.is.null,published_at.gte.${periodStart}))`;
+  return `(observed_at.gte.${periodStart},and(observed_at.is.null,or(published_at.gte.${periodStart},and(published_at.is.null,fetched_at.gte.${periodStart}))))`;
 }
 
 const PERIOD_DAYS: Record<Exclude<SightingQuery["period"], "all" | "24h">, number> = {
@@ -55,7 +55,7 @@ export async function querySightings(filters: SightingQuery): Promise<{
 
   const params = new URLSearchParams({
     select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,location,source_name",
-    order: "observed_at.desc.nullslast,published_at.desc.nullslast",
+    order: "observed_at.desc.nullslast,published_at.desc.nullslast,fetched_at.desc",
     limit: "100",
   });
 

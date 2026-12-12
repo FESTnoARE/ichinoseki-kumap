@@ -178,6 +178,7 @@ export default function MapShell() {
 
   return (
     <main className="app-shell">
+      <a className="skip-link" href="#main-content">本文へスキップ</a>
       <header className="topbar">
         <Link className="brand" href="/" aria-label="一関くまマップ ホーム">
           <span className="brand-mark" aria-hidden="true">熊</span>
@@ -229,15 +230,15 @@ export default function MapShell() {
               <button key={item.id} type="button" className={period === item.id ? "period-chip selected" : "period-chip"} aria-pressed={period === item.id} onClick={() => setPeriod(item.id)}>{item.label}</button>
             ))}
           </div>
-          <button type="button" className="view-toggle" onClick={() => setView(view === "list" ? "map" : "list")} aria-label={view === "list" ? "地図を表示" : "一覧を表示"}>
+          <button type="button" className="view-toggle" onClick={() => setView(view === "list" ? "map" : "list")} aria-label={view === "list" ? "地図を表示" : "一覧を表示"} aria-pressed={view === "map"}>
             <span aria-hidden="true">{view === "list" ? "⌖" : "☷"}</span>{view === "list" ? "地図で見る" : "一覧で見る"}
           </button>
         </div>
       </section>
 
-      <section className="feed-heading">
+      <section className="feed-heading" id="main-content">
         <div><p className="eyebrow">LATEST UPDATES</p><h2>{selected.name}の情報</h2></div>
-        <div className="feed-count"><strong>{loading ? "…" : loadError ? "—" : count}</strong><span>件</span></div>
+        <div className="feed-count" aria-live="polite" aria-atomic="true"><strong>{loading ? "…" : loadError ? "—" : count}</strong><span>件</span></div>
       </section>
 
       {loadError ? (
@@ -249,7 +250,7 @@ export default function MapShell() {
       ) : loading ? (
         <section className="loading-state" aria-live="polite">情報を確認しています…</section>
       ) : view === "map" ? (
-        <section className="map-panel">
+        <section className="map-panel" role="region" aria-label={`${selected.name}の出没情報マップ`}>
           <div className="panel-heading"><div><h2>{selected.name}</h2><p>出没情報マップ</p></div><span className="map-label">MAP</span></div>
           <MapView center={selected.center} zoom={selected.zoom} points={mapPoints} />
           {mapPoints.length > 0 && <p className="map-empty-note">円が大きいほど位置の範囲が広い概略表示です。正確な地点を示すものではありません。</p> }
@@ -287,8 +288,8 @@ export default function MapShell() {
         <p><strong>情報の見方</strong>　掲載情報がない場合も、クマがいない・安全であることを意味しません。情報源によって公開までの時間や収録範囲が異なります。</p>
       </section>
 
-      <section className="sources-section" id="sources">
-        <div className="sources-heading"><div><p className="eyebrow">DATA SOURCES</p><h2>情報源の状況</h2></div><span>取得・利用条件を確認して順次連携します</span></div>
+      <section className="sources-section" id="sources" aria-labelledby="sources-title">
+        <div className="sources-heading"><div><p className="eyebrow">DATA SOURCES</p><h2 id="sources-title">情報源の状況</h2></div><span>取得・利用条件を確認して順次連携します</span></div>
         {feed?.sources.map((source) => (
           <div className="source-row" key={source.id}>
             <div className="source-main"><strong>{source.name}</strong><p>{source.note}</p><small>最終取得成功：{formatDate(source.lastFetchedAt)}</small></div>

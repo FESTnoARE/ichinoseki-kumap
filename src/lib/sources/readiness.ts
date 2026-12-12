@@ -1,4 +1,4 @@
-import { SOURCE_ADAPTERS, hasDocumentedReuseApproval } from "./adapter.ts";
+import { SOURCE_ADAPTERS, hasDocumentedReuseApproval, isGlobalIngestionEnabled } from "./adapter.ts";
 import { SOURCE_REGISTRY } from "./registry.ts";
 
 export type SourceReadinessReason =
@@ -6,6 +6,7 @@ export type SourceReadinessReason =
   | "approval_evidence_incomplete"
   | "ingestion_disabled"
   | "adapter_not_registered"
+  | "global_ingestion_disabled"
   | "ready";
 
 export type SourceReadiness = {
@@ -30,6 +31,8 @@ export function getSourceReadinessReport(adapters: readonly { sourceId: string }
       reason = "ingestion_disabled";
     } else if (!adapters.some((adapter) => adapter.sourceId === source.id)) {
       reason = "adapter_not_registered";
+    } else if (!isGlobalIngestionEnabled()) {
+      reason = "global_ingestion_disabled";
     } else {
       reason = "ready";
     }

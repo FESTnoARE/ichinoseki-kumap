@@ -6,7 +6,7 @@ import { assertSourceAdapterMayRun } from "../src/lib/sources/adapter.ts";
 test("blocks persistence before any database client can be used for an unapproved source", () => {
   assert.throws(
     () => assertSourceAdapterMayRun("ichinoseki-city"),
-    /Ingestion is blocked until reuse permission is approved/,
+    /documented reuse approval is complete/,
   );
 });
 

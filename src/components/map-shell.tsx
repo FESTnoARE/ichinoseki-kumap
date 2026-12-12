@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { LOCALITY_PREFIX_OPTIONS, REGION_OPTIONS } from "@/lib/regions";
 import type { FeedResponse } from "@/lib/sightings/types";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
   ssr: false,
@@ -23,6 +23,75 @@ const categoryLabels: Record<string, string> = { sighting: "目撃", trace: "痕
 const verificationLabels: Record<string, string> = { official: "公式発表", media: "報道・公開情報", unverified: "未確認", corroborated: "複数情報で確認", corrected: "訂正済み", withdrawn: "取り下げ" };
 const sourceStatusLabels: Record<string, string> = { not_integrated: "未連携", permission_pending: "許諾確認中", unavailable: "取得不可", stale: "更新遅延", current: "取得中" };
 
+type Preferences = {
+  region: string;
+  period: string;
+  locality: string;
+  category: string;
+  view: "list" | "map";
+};
+
+const PREFERENCES_KEY = "kumap-preferences";
+const PREFERENCES_EVENT = "kumap-preferences-change";
+const DEFAULT_PREFERENCES: Preferences = {
+  region: "all",
+  period: "7",
+  locality: "",
+  category: "all",
+  view: "list",
+};
+const DEFAULT_PREFERENCES_SNAPSHOT = JSON.stringify(DEFAULT_PREFERENCES);
+
+function getPreferencesSnapshot() {
+  if (typeof window === "undefined") return DEFAULT_PREFERENCES_SNAPSHOT;
+  try {
+    return window.localStorage.getItem(PREFERENCES_KEY) ?? DEFAULT_PREFERENCES_SNAPSHOT;
+  } catch {
+    return DEFAULT_PREFERENCES_SNAPSHOT;
+  }
+}
+
+function getServerPreferencesSnapshot() {
+  return DEFAULT_PREFERENCES_SNAPSHOT;
+}
+
+function subscribePreferences(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(PREFERENCES_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(PREFERENCES_EVENT, onStoreChange);
+  };
+}
+
+function parsePreferences(snapshot: string): Preferences {
+  try {
+    const parsed = JSON.parse(snapshot) as Partial<Preferences>;
+    return {
+      region: REGION_OPTIONS.some((item) => item.id === parsed.region) ? parsed.region! : "all",
+      period: periods.some((item) => item.id === parsed.period) ? parsed.period! : "7",
+      locality: typeof parsed.locality === "string" ? parsed.locality : "",
+      category: ["all", "sighting", "trace", "damage", "advisory"].includes(parsed.category ?? "")
+        ? parsed.category!
+        : "all",
+      view: parsed.view === "map" ? "map" : "list",
+    };
+  } catch {
+    return DEFAULT_PREFERENCES;
+  }
+}
+
+function savePreferences(patch: Partial<Preferences>) {
+  const next = { ...parsePreferences(getPreferencesSnapshot()), ...patch };
+  try {
+    window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(PREFERENCES_EVENT));
+  } catch {
+    // Browsing remains available when local storage is disabled.
+  }
+}
+
 function formatDate(value: string | null) {
   if (!value) return "不明";
   const date = new Date(value);
@@ -31,63 +100,57 @@ function formatDate(value: string | null) {
 }
 
 export default function MapShell() {
-  const [region, setRegion] = useState("all");
-  const [period, setPeriod] = useState("7");
-  const [locality, setLocality] = useState("");
-  const [category, setCategory] = useState("all");
-  const [view, setView] = useState<"list" | "map">("list");
+  const preferenceSnapshot = useSyncExternalStore(
+    subscribePreferences,
+    getPreferencesSnapshot,
+    getServerPreferencesSnapshot,
+  );
+  const preferences = useMemo(() => parsePreferences(preferenceSnapshot), [preferenceSnapshot]);
+  const { region, period, locality, category, view } = preferences;
   const [feed, setFeed] = useState<FeedResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
+  const [errorQuery, setErrorQuery] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
-  const selected = useMemo(() => REGION_OPTIONS.find((item) => item.id === region) ?? REGION_OPTIONS[0], [region]);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("kumap-preferences");
-      if (saved) {
-        const parsed = JSON.parse(saved) as { region?: string; period?: string; locality?: string; category?: string; view?: "list" | "map" };
-        if (parsed.region && REGION_OPTIONS.some((item) => item.id === parsed.region)) setRegion(parsed.region);
-        if (parsed.period && periods.some((item) => item.id === parsed.period)) setPeriod(parsed.period);
-        if (typeof parsed.locality === "string") setLocality(parsed.locality);
-        if (parsed.category) setCategory(parsed.category);
-        if (parsed.view === "list" || parsed.view === "map") setView(parsed.view);
-      }
-    } catch {
-      window.localStorage.removeItem("kumap-preferences");
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem("kumap-preferences", JSON.stringify({ region, period, locality, category, view }));
-    } catch {
-      // Browsing remains available when local storage is disabled.
-    }
-  }, [region, period, locality, category, view]);
+  const selected = useMemo(
+    () => REGION_OPTIONS.find((item) => item.id === region) ?? REGION_OPTIONS[0],
+    [region],
+  );
+  const request = useMemo(() => {
+    const params = new URLSearchParams({ region, period, category });
+    if (locality.trim()) params.set("locality", locality.trim());
+    return {
+      key: `${params.toString()}::${reloadToken}`,
+      url: `/api/sightings?${params.toString()}`,
+    };
+  }, [region, period, locality, category, reloadToken]);
+  const loading = loadedQuery !== request.key && errorQuery !== request.key;
+  const loadError = errorQuery === request.key;
 
   useEffect(() => {
     const controller = new AbortController();
-    const params = new URLSearchParams({ region, period, category });
-    if (locality.trim()) params.set("locality", locality.trim());
-    setLoading(true);
-    setLoadError(false);
-    fetch(`/api/sightings?${params.toString()}`, { signal: controller.signal, cache: "no-store" })
+    fetch(request.url, { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("feed request failed");
         return (await response.json()) as FeedResponse;
       })
-      .then((data) => setFeed(data))
+      .then((data) => {
+        setFeed(data);
+        setLoadedQuery(request.key);
+        setErrorQuery(null);
+      })
       .catch((error: unknown) => {
         if (error instanceof Error && error.name === "AbortError") return;
-        setLoadError(true);
+        setErrorQuery(request.key);
         setFeed(null);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [region, period, locality, category, reloadToken]);
+  }, [request]);
+
+  const setRegion = (value: string) => savePreferences({ region: value });
+  const setPeriod = (value: string) => savePreferences({ period: value });
+  const setLocality = (value: string) => savePreferences({ locality: value });
+  const setCategory = (value: string) => savePreferences({ category: value });
+  const setView = (value: "list" | "map") => savePreferences({ view: value });
 
   const count = feed?.sightings.length ?? 0;
 

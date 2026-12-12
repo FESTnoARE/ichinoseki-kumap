@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { LOCALITY_PREFIX_OPTIONS, REGION_OPTIONS } from "@/lib/regions";
+import { REGION_OPTIONS } from "@/lib/regions";
+import { LOCALITY_SEARCH_OPTIONS } from "@/lib/address-localities";
 import type { FeedResponse } from "@/lib/sightings/types";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -196,9 +197,9 @@ export default function MapShell() {
             </select>
           </label>
           <label className="filter-control locality-control">
-            <span>地区・町名</span>
-            <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目、油島、花泉町…" aria-label="地区・町名で絞り込む" />
-            <datalist id="locality-prefix-options">{LOCALITY_PREFIX_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
+            <span>地区・町字</span>
+            <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目町、字相去、花泉町涌津…" aria-label="地区・町字で絞り込む" />
+            <datalist id="locality-prefix-options">{LOCALITY_SEARCH_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
           </label>
           <label className="filter-control category-control">
             <span>情報の種類</span>

@@ -1,0 +1,22 @@
+{
+  "_fixtureNotice": "Synthetic contract fixture only. Not downloaded from, and not representative of, an official ABR CSV.",
+  "formatVersion": "test-normalized-json-v1",
+  "records": [
+    {
+      "municipalityCode": "032093",
+      "townCode": "SAMPLE-0001",
+      "name": "検証用サンプル町字A",
+      "kana": null,
+      "authority": "official_abr",
+      "sourceUpdatedAt": "2026-12-01"
+    },
+    {
+      "municipalityCode": "032093",
+      "townCode": "SAMPLE-0002",
+      "name": "検証用サンプル町字B",
+      "kana": "ケンショウヨウサンプルチョウアザビー",
+      "authority": "official_abr",
+      "sourceUpdatedAt": "2026-12-01"
+    }
+  ]
+}

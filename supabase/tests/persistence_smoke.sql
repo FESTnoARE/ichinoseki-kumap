@@ -23,6 +23,14 @@ begin
   if not has_function_privilege('service_role', 'public.persist_sighting(jsonb)', 'EXECUTE') then
     raise exception 'service_role must execute persist_sighting';
   end if;
+  if has_table_privilege('anon', 'public.sightings', 'SELECT') or
+     has_table_privilege('authenticated', 'public.sightings', 'SELECT') then
+    raise exception 'base sightings table must not be directly readable';
+  end if;
+  if not has_table_privilege('anon', 'public.public_sightings', 'SELECT') or
+     not has_table_privilege('anon', 'public.public_source_status', 'SELECT') then
+    raise exception 'anon must read only the public projection views';
+  end if;
 
   v_payload := jsonb_build_object(
     'source_id', 'ichinoseki-city',
@@ -60,6 +68,14 @@ begin
     raise exception 'expected one created audit event, got %', v_audit_count;
   end if;
 
+  if exists (select 1 from public.public_sightings where id = v_id) then
+    raise exception 'unapproved source data must not appear in public feed';
+  end if;
+  update public.data_sources set reuse_permission = 'approved' where id = 'ichinoseki-city';
+  if not exists (select 1 from public.public_sightings where id = v_id) then
+    raise exception 'approved source data must appear in public feed';
+  end if;
+
   v_payload := jsonb_set(v_payload, '{summary}', '"CI smoke test updated"');
   v_payload := jsonb_set(v_payload, '{content_hash}', '"ci-smoke-hash-002"');
   select sighting_id, operation into v_id, v_operation
@@ -81,6 +97,9 @@ begin
   select summary into v_summary from public.sightings where id = v_id;
   if v_summary <> 'CI smoke test updated' then
     raise exception 'withdrawn record was unexpectedly modified';
+  end if;
+  if exists (select 1 from public.public_sightings where id = v_id) then
+    raise exception 'withdrawn record must not appear in public feed';
   end if;
 
   select count(*) into v_audit_count
@@ -115,6 +134,15 @@ begin
 
   if not (select relrowsecurity from pg_class where oid = 'public.sighting_audit_events'::regclass) then
     raise exception 'audit events table must have row-level security enabled';
+  end if;
+  if exists (
+    select 1 from pg_class
+    where oid in ('public.sightings'::regclass, 'public.data_sources'::regclass,
+                  'public.ingestion_runs'::regclass, 'public.regions'::regclass,
+                  'public.region_aliases'::regclass)
+      and not relrowsecurity
+  ) then
+    raise exception 'all internal base tables must have RLS enabled';
   end if;
 end;
 $$;

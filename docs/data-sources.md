@@ -61,3 +61,10 @@
 - ABRの町字は文字情報が中心であり、現時点で町字境界ポリゴンが整備済みとは扱わない。地図ピンの位置精度は出典の座標精度に従う。
 - 参照: https://www.city.ichinoseki.iwate.jp/genre/ichinoseki-gurashi/ig-about-ichinosekishi
 - 参照: https://www.digital.go.jp/policies/base_registry_address
+
+## 実装上の情報源レジストリ
+- 実装上の情報源定義は `src/lib/sources/registry.ts` に集約する。
+- 現在の全ソースは `ingestionEnabled: false`。画面に状態を表示するだけで、自動取得は行わない。
+- 一関市公式情報と岩手県 Bears は取得方法・再利用条件の確認待ち。一関市 eマップは個人利用範囲の制限を前提に、許諾確認中。
+- 公開ニュースは発行元ごとに利用条件を審査する。包括的なクローラーは作らない。
+- 市民投稿は投稿受付・審査・個人情報保護の仕組みが整うまで有効化しない。

@@ -34,3 +34,6 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   color: var(--muted, #6b7280);
   font-size: 0.75rem;
 }
+
+.skip-link{position:absolute;top:8px;left:8px;z-index:1000;padding:10px 14px;background:#fff;color:var(--green-dark);border:2px solid var(--green);border-radius:6px;transform:translateY(-150%);font-size:13px;font-weight:700}
+.skip-link:focus{transform:translateY(0)}

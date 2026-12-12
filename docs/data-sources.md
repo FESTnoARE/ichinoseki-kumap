@@ -51,3 +51,13 @@
 ## Safety
 - 市の安全情報: https://www.city.ichinoseki.iwate.jp/archive/contents-158129
 - 差し迫った危険は110、けが・救急は119。本アプリは緊急報告窓口ではない。
+
+## 住所・地域マスター
+- 一関市公式の地域区分（旧8地域）をアプリの正規地域IDとして扱う。
+- 地域の表示名・地図中心点は `src/lib/regions.ts` に集約し、UIとAPIで共用する。
+- `花泉町`、`大東町` など、旧地域名を明示する町名接頭辞のみ自動で地域判定する。
+- `山目` など地域を明示しない町字名は、自治体の正式な町字と地域の対応表を確認するまで地域を推測しない。自由入力検索は継続する。
+- 町字の基礎データはデジタル庁アドレス・ベース・レジストリ（ABR）を基準にする。2027年1月下旬にCSV形式変更予定のため、旧形式に依存した自動取込はまだ実装しない。
+- ABRの町字は文字情報が中心であり、現時点で町字境界ポリゴンが整備済みとは扱わない。地図ピンの位置精度は出典の座標精度に従う。
+- 参照: https://www.city.ichinoseki.iwate.jp/genre/ichinoseki-gurashi/ig-about-ichinosekishi
+- 参照: https://www.digital.go.jp/policies/base_registry_address

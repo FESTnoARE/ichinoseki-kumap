@@ -1,32 +1,53 @@
 # Data source assessment
+確認日: 2026-12-12
 
-Checked 2026-12-12.
+## Policy
+関連する情報源は幅広く対象とするが、取得・保存・加工・再公開の条件を満たすものだけを取り込む。単にウェブで閲覧できることは転載許諾を意味しない。
+状態: integrated / link_only / permission_pending / not_integrated / unavailable。
 
-## Ichinoseki City: past bear sightings / e-Map
-- Official city page: https://www.city.ichinoseki.iwate.jp/archive/contents-119728
-- The city directs residents to Ichinoseki e-Map for past bear sighting locations.
-- The city terms page lists "有害鳥獣出没情報" as a published layer, but its usage terms state that the information may be used only within the scope of personal use under copyright law. It also prohibits commercial/profit-purpose use and the page footer says unauthorized reproduction is prohibited.
-- Therefore this project must NOT copy, scrape, bulk-download, redistribute, or automatically republish e-Map content unless the city gives explicit written permission or publishes a reuse license/API that permits it.
-- Contact the city policy/geographic information contact and the Forestry Promotion Division to request a permitted feed/export and clarify attribution and redistribution conditions.
+## 一関市 @infoCanal / いちのせきメール
+- プロダクトオーナーから現在配信されていないとの情報があるため、現行計画から除外。
+- アダプター、転送メール依存、現行配信チャネルとしての説明を作らない。
+- 市が新しい配信方法を確認し、再利用を許諾した場合のみ再評価。
 
-## Ichinoseki City: @infoCanal / いちのせきメール
-- Official page: https://www.city.ichinoseki.iwate.jp/syobo/119/syutsuzyou.html
-- City guidance says bear notices are distributed through regional information in the registered email/app service; users can choose information type and region.
-- This is the most promising timely source, but subscription for an individual recipient does not automatically grant permission to republish notices in a public app.
-- Request permission for automated ingestion and public display. If approved, use a dedicated authorized recipient/inbound email route. Never put mailbox credentials or tokens in source control.
+## 一関市 eマップ
+- 公式案内: https://www.city.ichinoseki.iwate.jp/archive/contents-119728
+- 有害鳥獣出没情報レイヤーの利用条件は、個人利用の範囲に制限し、無断転載を禁止する内容と認識。
+- 市から明示的な書面許諾、または本サービスでの利用を認めるライセンス/APIが得られるまで、コピー、スクレイピング、一括取得、自動再公開を行わない。
+- 許諾までは公式地図へのリンクに留める。帰属表示、保持、二次配布条件を市に確認する。
 
-## Iwate Prefecture: Bears
-- Official instructions: https://www.pref.iwate.jp/kurashikankyou/shizen/yasei/1049881/1096154.html
-- Bears is a LINE-linked posting/viewing app with a real-time map; residents can view reports and configure notification areas, including mesh-level areas.
-- The public instructions do not document an external API or bulk export.
-- Request API/export documentation and written permission for secondary display. Do not automate extraction from authenticated LINE screens or undocumented private endpoints.
+## 岩手県 Bears
+- 公式案内: https://www.pref.iwate.jp/kurashikankyou/shizen/yasei/1049881/1096154.html
+- 候補情報源として扱い、連携可能と決めつけない。
+- 公開API/正式なエクスポート、または明示的許諾がある場合のみ連携。
+- 認証済みLINE画面の自動操作や非公開/未文書化エンドポイントから取得しない。
+- 許諾がなければ公式サービスへのリンクを掲載し、データを複製しない。
 
-## Integration gate
-No public-source adapter may be enabled until its data access method and reuse/display rights are confirmed. The UI can be developed against the normalized data contract in the meantime. If a source declines permission, link to its official page rather than copying its records.
+## 公開ニュース・その他の公開情報
+- 自動取得・要約・リンク掲載が利用規約上許される発行元を選ぶ。
+- 見出し、短い事実要約、掲載日時、正規URLを優先。
+- 許諾なく記事本文、写真、有料記事を再掲載しない。
+- 報道と公的機関による確認を区別する。
 
-## Important timing caveat
-The city notes that reports may reach the city after a delay and publication depends on the report and circumstances. Therefore show observation time separately from publication/fetch time and never describe the feed as a complete real-time record.
+## 市民投稿
+- P1の情報源クラス。公式情報の自動取得と別パイプラインにする。
+- すべて未確認から開始。レート制限、スパム対策、審査、重複確認、訂正/撤回を用意。
+- 投稿者の識別情報と正確な私有地座標は公開しない。
+- 緊急通報ではないことを投稿時に案内する。
 
-## Safety links
-- City safety information: https://www.city.ichinoseki.iwate.jp/archive/contents-158129
-- Emergency: call 110 for immediate danger and 119 for injury; app reports are not emergency reports.
+## Adapter activation gate
+各情報源で以下を記録してから有効化:
+1. 発行元と正規URL。
+2. 文書化された取得方式(API/feed/export/許諾済み配信)。
+3. 自動取得、保存、加工、公開表示を含む利用許諾。
+4. 帰属表示と更新頻度。
+5. 保持/削除条件。
+6. 取得失敗時の扱いと鮮度閾値。
+未解決項目があれば link_only または permission_pending。
+
+## Timing and completeness
+発生日、掲載日、取得日は別々に保持する。報告や公開には遅延・欠落があり得るため、完全リアルタイム/全件網羅を主張しない。空結果や取得失敗を「出没なし」と表示しない。
+
+## Safety
+- 市の安全情報: https://www.city.ichinoseki.iwate.jp/archive/contents-158129
+- 差し迫った危険は110、けが・救急は119。本アプリは緊急報告窓口ではない。

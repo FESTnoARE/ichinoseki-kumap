@@ -33,7 +33,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     canonicalUrl: "https://www.pref.iwate.jp/kurashikankyou/shizen/yasei/1049881/1096154.html",
     status: "not_integrated",
     lastFetchedAt: null,
-    note: "公開API・正式なデータ提供または許諾を確認してから連携します。",
+    note: "県公式LINE内で閲覧する仕組みです。公開API・正式なデータ提供または許諾を確認してから連携します。",
     reusePermission: "pending",
     ingestionEnabled: false,
   },

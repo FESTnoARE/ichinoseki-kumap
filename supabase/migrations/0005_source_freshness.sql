@@ -4,14 +4,16 @@ alter table public.data_sources
   add column if not exists freshness_sla_minutes integer
   check (freshness_sla_minutes is null or freshness_sla_minutes between 1 and 43200);
 
-create or replace view public.public_source_status
+drop view public.public_source_status;
+
+create view public.public_source_status
 with (security_barrier = true)
 as
 select
   id,
   case
     when status = 'healthy' and freshness_sla_minutes is null
-    then 'freshness_unconfigured'
+    then 'freshness_unconfigured'::text
     when status = 'healthy'
       and freshness_sla_minutes is not null
       and (
@@ -23,6 +25,9 @@ select
   end as status,
   last_success_at
 from public.data_sources;
+
+revoke all on public.public_source_status from public, anon, authenticated;
+grant select on public.public_source_status to anon, authenticated;
 
 comment on column public.data_sources.freshness_sla_minutes is
   'Configured maximum age of a successful retrieval in minutes. NULL means no agreed freshness threshold; it does not imply current data.';

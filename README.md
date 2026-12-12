@@ -24,6 +24,7 @@
 - [UX design](docs/ux-design.md)
 - [Architecture](docs/architecture.md)
 - [Data source assessment](docs/data-sources.md)
+- [Locality master](docs/locality-master.md)
 - [Data access inquiry draft (not sent)](docs/data-source-access-request.md)
 - [Deployment and environment](docs/deployment.md)
 
@@ -36,7 +37,8 @@
 
 ## 現在の実装状況
 - 旧8地域のマスターをUI/API/DBで共通化。
-- 町名の明示的な地域接頭辞のみ自動判定し、地域を推測できない町字名は自由入力のまま扱う。
+- 公式の地域づくり計画を基本にした地区候補34件と旧町名prefixを実装。検索候補・表記正規化・明示的prefixによる地域推定に対応。
+- 地区候補はコミュニティ上の地区名であり、住所上の正式な町字の完全一覧ではない。正式町字はデジタル庁ABRの自治体確認済みデータを別マスターとして追加予定。
 - 情報源レジストリと再利用許諾ゲートを実装。未許諾ソースの自動取得は無効。
 - 出没カテゴリ・確認状態・位置精度をDBスキーマとTypeScript型で定義。
 - Supabase接続設定がある場合にDBから出没情報を読むAPIを実装。未設定時は架空データを返さず空表示。

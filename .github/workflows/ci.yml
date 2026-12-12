@@ -16,4 +16,8 @@ jobs:
       - run: npm install
       - run: npm run lint
       - run: npm test
+      - name: Report dependency audit summary
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e 'const report = require("/tmp/npm-audit.json"); for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) console.log(name + ": " + item.severity + ", range=" + item.range + ", fix=" + JSON.stringify(item.fixAvailable)); console.log("Totals:", JSON.stringify(report.metadata?.vulnerabilities ?? {}));'
       - run: npm run build

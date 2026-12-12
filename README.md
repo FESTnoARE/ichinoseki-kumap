@@ -24,6 +24,8 @@
 - [UX design](docs/ux-design.md)
 - [Architecture](docs/architecture.md)
 - [Data source assessment](docs/data-sources.md)
+- [Data access inquiry draft (not sent)](docs/data-source-access-request.md)
+- [Deployment and environment](docs/deployment.md)
 
 ## 技術構成（初期案）
 - Next.js / TypeScript
@@ -38,6 +40,7 @@
 - 情報源レジストリと再利用許諾ゲートを実装。未許諾ソースの自動取得は無効。
 - 出没カテゴリ・確認状態・位置精度をDBスキーマとTypeScript型で定義。
 - Supabase接続設定がある場合にDBから出没情報を読むAPIを実装。未設定時は架空データを返さず空表示。
+- DBに位置情報がある場合は地図上にマーカーを表示し、表示範囲を自動調整。
 - CIでLint・単体テスト・依存脆弱性監査・Buildを検証。
 
 ## セットアップ

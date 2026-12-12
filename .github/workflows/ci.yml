@@ -28,7 +28,7 @@ jobs:
         with:
           version: 3.6.0
       - name: Start local PostgreSQL and PostGIS
-        run: supabase start -x studio,inbucket,imgproxy,vector,logflare,supavisor
+        run: supabase start -x studio,mailpit,imgproxy,vector,logflare,supavisor
       - name: Apply all migrations to a clean local database
         run: supabase db reset
       - name: Exercise persistence RPC, PostGIS coordinates, withdrawal, and audit trigger

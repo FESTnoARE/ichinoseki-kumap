@@ -18,6 +18,7 @@ type DatabaseRow = {
   verification: Sighting["verification"];
   source_url: string;
   location_precision: Sighting["locationPrecision"];
+  location: { type: string; coordinates: number[] } | null;
   data_sources: { name: string } | null;
 };
 
@@ -49,7 +50,7 @@ export async function querySightings(filters: SightingQuery): Promise<{
   }
 
   const params = new URLSearchParams({
-    select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,data_sources(name)",
+    select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,location,data_sources(name)",
     withdrawn_at: "is.null",
     verification: "neq.withdrawn",
     order: "observed_at.desc.nullslast",
@@ -95,6 +96,9 @@ export async function querySightings(filters: SightingQuery): Promise<{
       sourceName: row.data_sources?.name ?? "出典不明",
       sourceUrl: row.source_url,
       locationPrecision: row.location_precision,
+      coordinates: row.location?.type === "Point" && row.location.coordinates.length === 2
+        ? [row.location.coordinates[1], row.location.coordinates[0]]
+        : null,
     })),
   };
 }

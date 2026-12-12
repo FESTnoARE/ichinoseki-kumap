@@ -33,7 +33,7 @@ export default function MapView({ center, zoom, points }: Props) {
                 {point.sourceUrl && <a href={point.sourceUrl} target="_blank" rel="noreferrer">元の情報を確認 ↗</a>}
               </div>
             </Popup>
-          </Marker>
+          </CircleMarker>
         ))}
         <ZoomControl position="bottomright" />
       </MapContainer>

@@ -82,15 +82,27 @@ export async function getLivePublicSourceStatuses(): Promise<SightingSource[]> {
       {
         headers: { apikey: key, Authorization: `Bearer ${key}` },
         cache: "no-store",
+        signal: AbortSignal.timeout(5_000),
       },
     );
     if (!response.ok) return fallback;
-    const rows = await response.json() as Array<{
+    const payload: unknown = await response.json();
+    if (!Array.isArray(payload)) return fallback;
+
+    const rows = payload.filter((row): row is {
       id: string;
       status: "healthy" | "stale" | "unavailable" | "not_connected";
       last_success_at: string | null;
-    }>;
-    const liveById = new Map(rows.map((row) => [row.id, row]));
+    } => {
+      if (!row || typeof row !== "object") return false;
+      const candidate = row as Record<string, unknown>;
+      return typeof candidate.id === "string"
+        && ["healthy", "stale", "unavailable", "not_connected"].includes(String(candidate.status))
+        && (candidate.last_success_at === null
+          || (typeof candidate.last_success_at === "string" && !Number.isNaN(Date.parse(candidate.last_success_at))));
+    });
+    const knownIds = new Set(fallback.map((source) => source.id));
+    const liveById = new Map(rows.filter((row) => knownIds.has(row.id)).map((row) => [row.id, row]));
 
     return fallback.map((source) => {
       const live = liveById.get(source.id);

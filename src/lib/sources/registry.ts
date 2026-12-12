@@ -45,6 +45,7 @@ export const SOURCE_REGISTRY: readonly SourceDefinition[] = [
     lastFetchedAt: null,
     note: "県公式LINE内で閲覧する仕組みです。公開API・正式なデータ提供または許諾を確認してから連携します。",
     reusePermission: "pending",
+    reuseApproval: null,
     ingestionEnabled: false,
   },
   {

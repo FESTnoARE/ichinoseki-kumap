@@ -152,6 +152,18 @@ export default function MapShell() {
   const setCategory = (value: string) => savePreferences({ category: value });
   const setView = (value: "list" | "map") => savePreferences({ view: value });
 
+  const mapPoints = useMemo(
+    () => (feed?.sightings ?? []).flatMap((item) => item.coordinates
+      ? [{
+          id: item.id,
+          summary: item.summary,
+          locality: item.locality,
+          sourceUrl: item.sourceUrl,
+          coordinates: item.coordinates,
+        }]
+      : []),
+    [feed],
+  );
   const count = feed?.sightings.length ?? 0;
 
   return (
@@ -227,8 +239,14 @@ export default function MapShell() {
       ) : view === "map" ? (
         <section className="map-panel">
           <div className="panel-heading"><div><h2>{selected.name}</h2><p>出没情報マップ</p></div><span className="map-label">MAP</span></div>
-          <MapView center={selected.center} zoom={selected.zoom} />
-          <p className="map-empty-note">現在、地図に表示できる情報はありません。情報源の未連携・取得状況をご確認ください。</p>
+          <MapView center={selected.center} zoom={selected.zoom} points={mapPoints} />
+          {mapPoints.length === 0 && (
+            <p className="map-empty-note">
+              {count > 0
+                ? "一覧には情報がありますが、位置情報がないため地図には表示できません。"
+                : "現在、地図に表示できる情報はありません。情報源の未連携・取得状況をご確認ください。"}
+            </p>
+          )}
         </section>
       ) : count > 0 ? (
         <section className="sighting-list" aria-label="出没情報一覧">

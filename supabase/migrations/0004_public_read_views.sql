@@ -21,6 +21,7 @@ with (security_barrier = true)
 as
 select
   s.id,
+  s.region,
   s.category,
   s.summary,
   s.locality,

@@ -48,7 +48,7 @@ export const SOURCE_ADAPTERS: readonly SourceAdapter[] = [];
 export function getRunnableSourceAdapters(): SourceAdapter[] {
   return SOURCE_ADAPTERS.filter((adapter) =>
     SOURCE_REGISTRY.some(
-      (source) => source.id === adapter.sourceId && source.ingestionEnabled,
+      (source) => source.id === adapter.sourceId && source.reusePermission === "approved" && source.ingestionEnabled,
     ),
   );
 }

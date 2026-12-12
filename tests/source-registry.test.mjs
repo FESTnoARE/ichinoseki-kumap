@@ -53,3 +53,18 @@ test("source health request failures safely fall back to registry statuses", asy
     globalThis.fetch = originalFetch;
   }
 });
+
+test("reports missing freshness configuration without claiming the source is current", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json([
+    { id: "ichinoseki-city", status: "freshness_unconfigured", last_success_at: "2026-12-12T01:00:00.000Z" },
+  ]);
+
+  try {
+    const statuses = await getLivePublicSourceStatuses();
+    assert.equal(statuses.find((source) => source.id === "ichinoseki-city")?.status, "freshness_unconfigured");
+    assert.equal(statuses.find((source) => source.id === "ichinoseki-city")?.lastFetchedAt, "2026-12-12T01:00:00.000Z");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

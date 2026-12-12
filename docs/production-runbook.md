@@ -172,3 +172,11 @@ The runtime permission gate requires both:
 Setting only one cannot run an adapter. The adapter registry and runner both filter on both conditions, and persistence repeats the permission check before making a database request. Keep these changes separate: first deploy an approved-but-disabled adapter and its tests, then enable it only after staging verification and an explicit operator decision.
 
 For permission changes or expiry, disable ingestion first, remove or suspend the adapter registration as appropriate, and review already published records and retention obligations. Do not assume that permission to view a source implies permission to republish its contents.
+
+## 2.1 Global ingestion kill switch
+
+Set `SOURCE_INGESTION_ENABLED` only as a server-side runtime environment variable. The application fails closed unless its value is exactly `true`. Leave it unset in development, CI, and every deployment that has not passed source-specific approval and staging verification.
+
+This global switch is an additional stop control; it does not replace the per-source written permission evidence, the five approved reuse scopes, or `ingestionEnabled`. Even direct adapter execution and persistence are blocked while the global switch is off. To stop all source collection during an incident, remove the variable or set it to `false` and redeploy/restart the runtime so the process receives the change. Verify the internal readiness report shows `global_ingestion_disabled` for otherwise-ready sources.
+
+Do not set the switch to true merely to test the deployment. Tests temporarily enable it only inside isolated test processes and restore the previous environment.

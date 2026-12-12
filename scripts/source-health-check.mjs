@@ -62,8 +62,8 @@ export async function runSourceHealthCheck({ url, anonKey, fetcher = fetch, now 
   for (const source of report.unconfigured) {
     lines.push(`- NOTICE ${source.id}: freshness threshold is not configured`);
   }
-  const summary = lines.join("\\n");
-  if (report.critical.length > 0) throw new Error(`${summary}\\nOne or more sources require operator attention.`);
+  const summary = lines.join(String.fromCharCode(10));
+  if (report.critical.length > 0) throw new Error(`${summary}${String.fromCharCode(10)}One or more sources require operator attention.`);
   return summary;
 }
 
@@ -73,9 +73,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       url: process.env.SUPABASE_URL,
       anonKey: process.env.SUPABASE_ANON_KEY,
     });
-    process.stdout.write(`${summary}\\n`);
+    process.stdout.write(summary + String.fromCharCode(10));
   } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : "Unknown source health check failure."}\\n`);
+    process.stderr.write((error instanceof Error ? error.message : "Unknown source health check failure.") + String.fromCharCode(10));
     process.exitCode = 1;
   }
 }

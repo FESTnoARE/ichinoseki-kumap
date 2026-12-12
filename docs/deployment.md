@@ -25,9 +25,10 @@ Copy `.env.example` to `.env.local` for local development.
 1. Create a Supabase project with PostGIS enabled.
 2. Apply migrations in order: `0001_initial_schema.sql`, `0002_ingestion_audit.sql`, then `0003_persist_sightings.sql`.
 3. The third migration adds the atomic `persist_sighting(jsonb)` RPC. It constructs PostGIS geography server-side, serializes identity matching to avoid duplicate races, and is executable only by `service_role`.
-3. Configure the two environment variables above in the server environment.
-4. Insert only records from sources whose reuse terms have been approved.
-5. Confirm the API returns only approved, non-withdrawn records.
+4. Configure the two environment variables above in the server environment.
+5. Keep all source adapters disabled until written reuse permission is documented.
+6. After permission approval, enable only the relevant source and verify ingestion run metrics, audit events, and source status.
+7. Confirm the API returns only approved, non-withdrawn records.
 
 Without the environment variables, the API returns an honest empty feed and does not show demo or fabricated sightings. The UI and PWA remain usable.
 

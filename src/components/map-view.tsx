@@ -2,6 +2,7 @@
 
 import { MapContainer, CircleMarker, Popup, TileLayer, ZoomControl, useMap } from "react-leaflet";
 import { useEffect } from "react";
+import { getLocationMarkerRadius, getLocationPrecisionLabel, type MappablePrecision } from "@/lib/sightings/location-precision";
 
 type MapPoint = {
   id: string;
@@ -9,6 +10,7 @@ type MapPoint = {
   locality: string | null;
   coordinates: [number, number];
   sourceUrl: string | null;
+  locationPrecision: MappablePrecision;
 };
 
 type Props = {
@@ -52,11 +54,12 @@ export default function MapView({ center, zoom, points }: Props) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {points.map((point) => (
-          <CircleMarker key={point.id} center={point.coordinates} radius={8} pathOptions={{ color: "#ffffff", fillColor: "#b45309", fillOpacity: 0.95, weight: 2 }}>
+          <CircleMarker key={point.id} center={point.coordinates} radius={getLocationMarkerRadius(point.locationPrecision)} pathOptions={{ color: "#ffffff", fillColor: "#b45309", fillOpacity: 0.28, weight: 2 }}>
             <Popup>
               <div className="map-popup">
                 <strong>{point.summary}</strong>
                 {point.locality && <p>{point.locality}</p>}
+                <p>位置精度：{getLocationPrecisionLabel(point.locationPrecision)}</p>
                 {point.sourceUrl && <a href={point.sourceUrl} target="_blank" rel="noreferrer">元の情報を確認 ↗</a>}
               </div>
             </Popup>

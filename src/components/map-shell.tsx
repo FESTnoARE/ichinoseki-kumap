@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { LOCALITY_PREFIX_OPTIONS, REGION_OPTIONS } from "@/lib/regions";
 import { useEffect, useMemo, useState } from "react";
 
 const MapView = dynamic(() => import("@/components/map-view"), {
@@ -54,14 +55,14 @@ export default function MapShell() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const selected = useMemo(() => regions.find((item) => item.id === region) ?? regions[0], [region]);
+  const selected = useMemo(() => REGION_OPTIONS.find((item) => item.id === region) ?? REGION_OPTIONS[0], [region]);
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("kumap-preferences");
       if (saved) {
         const parsed = JSON.parse(saved) as { region?: string; period?: string; locality?: string; category?: string; view?: "list" | "map" };
-        if (parsed.region && regions.some((item) => item.id === parsed.region)) setRegion(parsed.region);
+        if (parsed.region && REGION_OPTIONS.some((item) => item.id === parsed.region)) setRegion(parsed.region);
         if (parsed.period && periods.some((item) => item.id === parsed.period)) setPeriod(parsed.period);
         if (typeof parsed.locality === "string") setLocality(parsed.locality);
         if (parsed.category) setCategory(parsed.category);
@@ -131,12 +132,12 @@ export default function MapShell() {
           <label className="filter-control region-control">
             <span>地域</span>
             <select value={region} onChange={(event) => setRegion(event.target.value)}>
-              {regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              {REGION_OPTIONS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
           <label className="filter-control locality-control">
             <span>地区・町名</span>
-            <input value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目、花泉町…" aria-label="地区・町名で絞り込む" />
+            <input list="locality-prefix-options" value={locality} onChange={(event) => setLocality(event.target.value)} placeholder="例：山目、花泉町…" aria-label="地区・町名で絞り込む" />\n            <datalist id="locality-prefix-options">{LOCALITY_PREFIX_OPTIONS.map((item) => <option key={item} value={item} />)}</datalist>
           </label>
           <label className="filter-control category-control">
             <span>情報の種類</span>

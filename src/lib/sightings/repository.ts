@@ -19,7 +19,7 @@ type DatabaseRow = {
   source_url: string;
   location_precision: Sighting["locationPrecision"];
   location: { type: string; coordinates: number[] } | null;
-  data_sources: { name: string } | null;
+  source_name: string | null;
 };
 
 const PERIOD_DAYS: Record<Exclude<SightingQuery["period"], "all" | "24h">, number> = {
@@ -43,14 +43,14 @@ export async function querySightings(filters: SightingQuery): Promise<{
   databaseConfigured: boolean;
 }> {
   const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/$/, "");
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const publicReadKey = process.env.SUPABASE_ANON_KEY;
 
-  if (!supabaseUrl || !serviceRoleKey) {
+  if (!supabaseUrl || !publicReadKey) {
     return { sightings: [], databaseConfigured: false };
   }
 
   const params = new URLSearchParams({
-    select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,location,data_sources(name)",
+    select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,location,source_name",
     withdrawn_at: "is.null",
     verification: "neq.withdrawn",
     order: "observed_at.desc.nullslast",
@@ -69,10 +69,10 @@ export async function querySightings(filters: SightingQuery): Promise<{
   const periodStart = getPeriodStart(filters.period);
   if (periodStart) params.set("observed_at", `gte.${periodStart}`);
 
-  const response = await fetch(`${supabaseUrl}/rest/v1/sightings?${params.toString()}`, {
+  const response = await fetch(`${supabaseUrl}/rest/v1/public_sightings?${params.toString()}`, {
     headers: {
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
+      apikey: publicReadKey,
+      Authorization: `Bearer ${publicReadKey}`,
     },
     cache: "no-store",
   });
@@ -93,7 +93,7 @@ export async function querySightings(filters: SightingQuery): Promise<{
       publishedAt: row.published_at,
       fetchedAt: row.fetched_at,
       verification: row.verification,
-      sourceName: row.data_sources?.name ?? "出典不明",
+      sourceName: row.source_name ?? "出典不明",
       sourceUrl: row.source_url,
       locationPrecision: row.location_precision,
       coordinates: row.location?.type === "Point" && row.location.coordinates.length === 2

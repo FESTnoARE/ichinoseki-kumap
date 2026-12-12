@@ -1,6 +1,7 @@
 import "server-only";
-import { assertSourceAdapterMayRun, type AdapterRecord, type AdapterResult } from "./adapter.ts";
+import { assertSourceAdapterMayRun, type AdapterResult } from "./adapter.ts";
 import { normalizeAdapterResult } from "./normalize.ts";
+import { toPersistencePayload } from "./persistence-mapping.ts";
 
 type FetchLike = typeof fetch;
 type IngestionSummary = {
@@ -34,29 +35,6 @@ function databaseRequest(fetcher: FetchLike, url: string, key: string, path: str
   });
 }
 
-function toDatabaseRow(sourceId: string, fetchedAt: string, record: AdapterRecord) {
-  return {
-    source_id: sourceId,
-    external_id: record.externalId,
-    region: record.region,
-    locality: record.locality,
-    observed_at: record.observedAt,
-    published_at: record.publishedAt,
-    fetched_at: fetchedAt,
-    category: record.category,
-    summary: record.summary,
-    location: record.location
-      ? {
-          type: "Point",
-          coordinates: [record.location.longitude, record.location.latitude],
-        }
-      : null,
-    location_precision: record.location?.precision ?? "region",
-    verification: record.verification,
-    source_url: record.sourceUrl,
-    content_hash: record.contentHash,
-  };
-}
 
 /**
  * Persist a normalized source batch. Each record is atomically matched and
@@ -98,7 +76,7 @@ export async function persistAdapterResult(
         const response = await databaseRequest(fetcher, url, key, "rpc/persist_sighting", {
           method: "POST",
           headers: { Prefer: "return=representation" },
-          body: JSON.stringify({ p_sighting: toDatabaseRow(sourceId, normalized.fetchedAt, record) }),
+          body: JSON.stringify({ p_sighting: toPersistencePayload(sourceId, normalized.fetchedAt, record) }),
         });
         if (!response.ok) throw new Error(`Atomic sighting persistence failed with status ${response.status}`);
         const resultRows = await response.json() as Array<{ sighting_id: string; operation: string }>;

@@ -1,5 +1,10 @@
-const CACHE_NAME = "ichinoseki-kumap-shell-v2";
-const APP_SHELL = ["/", "/manifest.webmanifest"];
+const CACHE_NAME = "ichinoseki-kumap-shell-v3";
+const APP_ROOT = new URL("./", self.registration.scope);
+const APP_ROOT_URL = APP_ROOT.toString();
+const APP_SHELL = [
+  APP_ROOT_URL,
+  new URL("manifest.webmanifest", APP_ROOT).toString(),
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -23,20 +28,20 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   // Live sighting and locality data must never be replaced by stale cached API responses.
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith(new URL("api/", APP_ROOT).pathname)) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(async () =>
-        (await caches.match(request)) || (await caches.match("/"))
+        (await caches.match(request)) || (await caches.match(APP_ROOT_URL))
       )
     );
     return;
   }
 
   const isAppAsset = ["style", "script", "image", "font"].includes(request.destination)
-    || url.pathname.startsWith("/_next/static/")
-    || url.pathname === "/manifest.webmanifest";
+    || url.pathname.startsWith(new URL("_next/static/", APP_ROOT).pathname)
+    || url.href === new URL("manifest.webmanifest", APP_ROOT).href;
   if (!isAppAsset) return;
 
   event.respondWith(

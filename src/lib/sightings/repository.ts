@@ -22,6 +22,10 @@ type DatabaseRow = {
   source_name: string | null;
 };
 
+export function buildPeriodFilter(periodStart: string): string {
+  return `(observed_at.gte.${periodStart},and(observed_at.is.null,published_at.gte.${periodStart}))`;
+}
+
 const PERIOD_DAYS: Record<Exclude<SightingQuery["period"], "all" | "24h">, number> = {
   "7": 7,
   "30": 30,
@@ -51,7 +55,7 @@ export async function querySightings(filters: SightingQuery): Promise<{
 
   const params = new URLSearchParams({
     select: "id,category,summary,locality,observed_at,published_at,fetched_at,verification,source_url,location_precision,location,source_name",
-    order: "observed_at.desc.nullslast",
+    order: "observed_at.desc.nullslast,published_at.desc.nullslast",
     limit: "100",
   });
 
@@ -65,7 +69,7 @@ export async function querySightings(filters: SightingQuery): Promise<{
   if (locality) params.set("locality", `ilike.*${locality}*`);
 
   const periodStart = getPeriodStart(filters.period);
-  if (periodStart) params.set("observed_at", `gte.${periodStart}`);
+  if (periodStart) params.set("or", buildPeriodFilter(periodStart));
 
   const response = await fetch(`${supabaseUrl}/rest/v1/public_sightings?${params.toString()}`, {
     headers: {

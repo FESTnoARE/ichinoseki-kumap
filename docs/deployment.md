@@ -32,10 +32,13 @@ Copy `.env.example` to `.env.local` for local development.
 
 Without the environment variables, the API returns an honest empty feed and does not show demo or fabricated sightings. The UI and PWA remain usable.
 
-## Database migration verification\n- `npm test` includes static migration-contract checks for enum/constraint alignment, PostGIS search paths, audit/RLS setup, RPC grants, identity matching, withdrawal protection, and persistence metrics.\n- These checks do not execute SQL against PostgreSQL and are not a substitute for applying migrations to a disposable Supabase/PostGIS project.\n- Before production rollout, apply all migrations to a non-production project and run insert, update, duplicate, conflicting-identity, withdrawn-record, and audit-trigger smoke tests. Do not use real sightings or enable source ingestion for this verification.
+## Database migration verification
+- `npm test` includes static migration-contract checks for enum/constraint alignment, PostGIS search paths, audit/RLS setup, RPC grants, identity matching, withdrawal protection, and persistence metrics.
+- These checks do not execute SQL against PostgreSQL and are not a substitute for applying migrations to a disposable Supabase/PostGIS project.
+- Before production rollout, apply all migrations to a non-production project and run insert, update, duplicate, conflicting-identity, withdrawn-record, and audit-trigger smoke tests. Do not use real sightings or enable source ingestion for this verification.
 
 ## CI
-The GitHub Actions workflow runs:
+The GitHub Actions workflow runs the application checks and starts a disposable local Supabase/PostGIS stack to apply all migrations from an empty database. The application checks include:
 - `npm install`
 - `npm run lint`
 - `npm test`

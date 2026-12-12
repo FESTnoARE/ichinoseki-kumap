@@ -60,14 +60,15 @@ export function hasDocumentedReuseApproval(sourceId: string): boolean {
   if (typeof approval !== "object") return false;
   const candidate = approval as Record<string, unknown>;
   const requiredScopes = ["collection", "storage", "processing", "publication", "redistribution"] as const;
+  const scopes = candidate.scope;
+  if (!Array.isArray(scopes)) return false;
   return typeof candidate.approvedAt === "string"
     && !Number.isNaN(Date.parse(candidate.approvedAt))
     && typeof candidate.reviewer === "string"
     && candidate.reviewer.trim().length > 0
     && typeof candidate.evidenceRef === "string"
     && candidate.evidenceRef.trim().length > 0
-    && Array.isArray(candidate.scope)
-    && requiredScopes.every((scope) => candidate.scope.includes(scope));
+    && requiredScopes.every((scope) => scopes.includes(scope));
 }
 
 export function assertSourceAdapterMayRun(sourceId: string): void {

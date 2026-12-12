@@ -256,6 +256,35 @@ test("approved flag without complete evidence cannot run an adapter", async () =
   }
 });
 
+
+test("malformed approval metadata fails closed", async () => {
+  assert.ok(source);
+  const previousEnabled = source.ingestionEnabled;
+  const previousPermission = source.reusePermission;
+  const previousApproval = source.reuseApproval;
+  source.ingestionEnabled = true;
+  source.reusePermission = "approved";
+  source.reuseApproval = {
+    approvedAt: "2026-12-12T00:00:00.000Z",
+    reviewer: "reviewer",
+    evidenceRef: "internal://record",
+    scope: null,
+  };
+  try {
+    await assert.rejects(
+      runSourceAdapter({
+        sourceId: source.id,
+        async fetch() { return adapterResult; },
+      }, async () => undefined),
+      /documented reuse approval is complete/,
+    );
+  } finally {
+    source.ingestionEnabled = previousEnabled;
+    source.reusePermission = previousPermission;
+    source.reuseApproval = previousApproval;
+  }
+});
+
 test("rejects unsafe adapter timeout configuration", async () => {
   assert.ok(source);
   const previous = source.ingestionEnabled;

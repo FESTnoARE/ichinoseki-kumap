@@ -1,4 +1,4 @@
-const CACHE_NAME = "ichinoseki-kumap-shell-v1";
+const CACHE_NAME = "ichinoseki-kumap-shell-v2";
 const APP_SHELL = ["/", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -16,12 +16,38 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Live sighting and locality data must never be replaced by stale cached API responses.
+  if (url.pathname.startsWith("/api/")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () =>
+        (await caches.match(request)) || (await caches.match("/"))
+      )
+    );
+    return;
+  }
+
+  const isAppAsset = ["style", "script", "image", "font"].includes(request.destination)
+    || url.pathname.startsWith("/_next/static/")
+    || url.pathname === "/manifest.webmanifest";
+  if (!isAppAsset) return;
+
   event.respondWith(
-    fetch(event.request).then((response) => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+    caches.match(request).then(async (cached) => {
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
+      }
       return response;
-    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("/")))
+    })
   );
 });

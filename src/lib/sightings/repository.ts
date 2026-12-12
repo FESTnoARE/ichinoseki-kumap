@@ -77,6 +77,7 @@ export async function querySightings(filters: SightingQuery): Promise<{
       Authorization: `Bearer ${publicReadKey}`,
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
   });
 
   if (!response.ok) {

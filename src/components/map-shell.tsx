@@ -107,8 +107,8 @@ export default function MapShell() {
           <h1>地域のクマ情報を、<br className="mobile-break" />すぐ確認。</h1>
           <p className="intro-copy">見たい地域の新しい情報を、一覧から手早く確認できます。</p>
         </div>
-        <a className="official-link" href="https://www.city.ichinoseki.iwate.jp/archive/contents-119728" target="_blank" rel="noreferrer">
-          <span>市の公式情報</span><b aria-hidden="true">↗</b>
+        <a className="official-link" href="https://www.city.ichinoseki.iwate.jp/genre/shisei-jouhou/e-map/" target="_blank" rel="noreferrer">
+          <span>市の公式eマップ</span><b aria-hidden="true">↗</b>
         </a>
       </section>
 

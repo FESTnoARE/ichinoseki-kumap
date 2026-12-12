@@ -105,6 +105,9 @@ An empty feed, delayed source, or failed ingestion must never be described as ev
 Monitor at minimum:
 
 - ingestion run status, completeness, rejected records, and last successful retrieval;
+- configured `data_sources.freshness_sla_minutes` for each enabled source, including the documented basis for its threshold;
+- source status transitions: complete successful run -> healthy, incomplete run -> stale, failed run -> unavailable, and elapsed configured freshness SLA -> stale;
+- alert on stale/unavailable enabled sources and on a missing successful run; never interpret a NULL freshness threshold as proof of freshness;
 - API error rates and response latency;
 - database availability, connection pressure, and backup status;
 - unexpected changes to source permission or adapter enablement.
@@ -123,3 +126,15 @@ Keep raw source payloads and personal information out of logs. Limit retention o
 ## 7. Go-live decision
 
 The product owner and deployment operator should explicitly approve the first public release after staging verification. Until then, this repository is a deployable foundation, not a live bear-alert service. It does not replace official emergency guidance or guarantee complete/real-time sightings.
+
+## 5.1 Configure and verify source freshness
+
+Set `freshness_sla_minutes` only after confirming the source's actual publication cadence, permitted polling frequency, and operational expectations. Do not choose a shorter polling interval than the source permits. Keep it NULL while those facts are unknown.
+
+The public `public_source_status` projection computes stale status from the configured threshold without exposing internal error details. Verify in staging that:
+- a healthy source with a last success older than its threshold is returned as stale;
+- a new complete successful retrieval updates `last_success_at` and returns the source to healthy;
+- partial retrieval does not advance `last_success_at`;
+- failed retrieval is unavailable and retains the previous successful timestamp.
+
+The current application does not yet include an alert delivery channel. Until monitoring/alerting is configured, an operator must inspect source status and ingestion runs as part of the agreed operational schedule. Do not describe automatic alerting as active.
